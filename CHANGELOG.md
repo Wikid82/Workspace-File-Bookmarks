@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.13.3](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.13.2...workspace-file-bookmarks-v1.13.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** update [@typescript-eslint](https://github.com/typescript-eslint) packages to version 8.74.0 ([c80c871](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/c80c871edab278baca00ba11a296a76cd630f322))
+* **deps:** update @types/node to version 26.6.10 ([7a27257](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/7a27257eb7c426ced286b9ad675ce00445f8f3a7))
+* **deps:** update @types/node to version 26.6.11 ([81e5d65](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/81e5d652075e6c1d7cbe2f47d430d2449e575857))
+* **deps:** update @types/node to version 26.6.9 and add script for updating dependencies ([2451238](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/2451238fd30e43150e48a8691b38f7323e8a7b2e))
+* **deps:** update @typescript/native to latest version ([c361b2f](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/c361b2fb66ccd301d32b5263e91a6cc520605a1b))
+* **deps:** update @typescript/native to version 7.1.0-dev.20261124.1 ([c983b2e](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/c983b2ee9084a4ae3050439f361148472f4fdac5))
+* **deps:** update @typescript/native to version 7.1.0-dev.20261125.1 ([78bcaa8](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/78bcaa8dbadef54b58213eff53997b3cd0d7972e))
+* **deps:** update @typescript/native to version 7.1.0-dev.20261126.1 ([a5b8144](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/a5b8144686111d30f89b50ee01b95efab1bdad8b))
+* **deps:** update @typescript/native to version 7.1.0-dev.20261127.1 ([a4663b9](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/a4663b974a203a74c0b2d2b1ee4fa93563917791))
+* **deps:** update @typescript/native to version 7.1.0-dev.20261128.1 ([ebaefce](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/ebaefcefc13f8a17ccf5fd365b7f38bc3f911f07))
+* **deps:** update @typescript/native to version 7.1.0-dev.20261129.1 ([df6ebbb](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/df6ebbb085e296c33a5f06aa62f9ed15eb9038fd))
+* **deps:** update CodeQL action to version 4.39.5 ([6bb223b](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/6bb223bd9c97245573c79b910dc013e6f792b3ad))
+* **deps:** update eslint to version 10.16.0 ([1d1f5cc](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/1d1f5cc3a5b46a48a69852e57946e251314a21d0))
+* **deps:** update eslint-config-prettier to version 10.1.9 ([0cc963f](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/0cc963f076b784fbcda919497b6a2d72ce506efc))
+* **deps:** update lefthook to version 2.2.3 ([28c398e](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/28c398e29e861954bf3597c9c36b9008591db880))
+* **deps:** update lefthook to version 2.2.4 ([f209706](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/f209706f87e8aa0e629d05192d73d9e446881076))
+* **deps:** update vite to version 8.4.0 ([b6f9fee](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/b6f9fee8a0448a627770a2bd80da821dec53c4be))
+* **deps:** update vitest and related packages to version 5.1.2 ([8090a83](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/8090a832e1f817d3daed90f50148ca94251a0e25))
+
 ## [1.13.2](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.13.1...workspace-file-bookmarks-v1.13.2) (2026-11-23)
 
 
