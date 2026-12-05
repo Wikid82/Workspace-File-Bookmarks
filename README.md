@@ -61,6 +61,11 @@ for the full workflow and Definition of Done.
 npm run package    # builds, packages a .vsix, and installs it into VS Code / Insiders if present
 ```
 
+## Security
+
+See [SECURITY.md](./SECURITY.md) to report a vulnerability privately and for the known
+vulnerabilities list.
+
 ## Roadmap
 
 Renaming/tagging bookmarks, reordering, drag-and-drop, a quick-filter search box, and nested (sub-)folders are all shipped.

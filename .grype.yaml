@@ -1,0 +1,21 @@
+# Grype suppressions, applied to the Grype job in
+# .github/workflows/security-scan.yml.
+#
+# Policy (same as .github/codeql/codeql-suppressions.yml): findings block by
+# default; every exception carries a reason and a review date, and blocks the
+# build again once that date passes.
+#
+# - Suppress only findings with no available fix. If a fix exists, upgrade.
+# - Every suppressed ID needs a row in SECURITY.md "Known vulnerabilities".
+# - scripts/security/check-suppressions.sh enforces both rules below in CI.
+#
+# Entry format (all fields required):
+#   - vulnerability: <CVE or GHSA id, exactly as Grype reports it>
+#     package: {name: <package name>, version: <affected version>}
+#     fix-state: not-fixed          # or wont-fix / unknown; the entry stops
+#                                   # matching once Grype learns of a fix
+#     reason: <why this is accepted>
+#     review_by: <YYYY-MM-DD>
+#
+# No suppressions are currently on file.
+ignore: []
