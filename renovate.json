@@ -31,6 +31,24 @@
     "automerge": false,
     "labels": ["security", "vulnerability"]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "govulncheck, cosign and Grype version pins in the security scan workflow",
+      "managerFilePatterns": ["/^\\.github/workflows/security-scan\\.yml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+[A-Z_]+_VERSION: (?<currentValue>\\S+)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Digest-pinned scanner images in the security scan workflow",
+      "managerFilePatterns": ["/^\\.github/workflows/security-scan\\.yml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+[A-Z_]+_IMAGE: [^:\\s]+:(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ]
+    }
+  ],
   "packageRules": [
     {
       "matchDepNames": ["vscode"],
@@ -47,6 +65,13 @@
       "description": "GitHub Actions bumps are CI-only — they don't change the bundled extension, so keep them as chore: (non-releasable) rather than deps: (cuts a release).",
       "matchManagers": ["github-actions"],
       "semanticCommitType": "chore"
+    },
+    {
+      "description": "Security scanner pins are CI-only tooling: chore: (non-releasable), and reviewed by hand rather than automerged.",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": [".github/workflows/security-scan.yml"],
+      "semanticCommitType": "chore",
+      "automerge": false
     },
     {
       "description": "Group npm non-major updates into one PR",

@@ -1,0 +1,391 @@
+name: Security Scan
+
+# Every job follows the same shape: scan (fails if the tool errors or writes no
+# SARIF), upload SARIF to code scanning, then enforce the findings gate. The
+# gate runs after the upload so blocked findings still reach the Security tab.
+#
+#   Semgrep      blocks on ERROR severity
+#   OSV-Scanner  blocks on CVSS 7.0+ and on malicious packages
+#   Grype        blocks on High and Critical
+#   Trivy (fs)   blocks on High and Critical
+#   zizmor       blocks on High (GitHub Actions workflows)
+#
+# Dev dependencies are scanned too: this extension has no runtime dependencies.
+# Exceptions live in .grype.yaml, .trivyignore.yaml, osv-scanner.toml and
+# audit-ci.json; the suppressions job requires each one in SECURITY.md.
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+  schedule:
+    - cron: '30 4 * * 1' # Mondays ~04:30 UTC, an hour after CodeQL
+  workflow_dispatch:
+
+concurrency:
+  # Same policy as codeql.yml: cancel superseded commits on a PR, but key
+  # pushes on the commit SHA so every pushed commit keeps its own result.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Tool pins, bumped by the custom managers in renovate.json. Keep each
+  # "# renovate:" comment directly above the value it describes.
+  # renovate: datasource=github-releases depName=sigstore/cosign
+  COSIGN_VERSION: v3.1.6
+  # renovate: datasource=docker depName=semgrep/semgrep
+  SEMGREP_IMAGE: semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8
+  # renovate: datasource=github-releases depName=anchore/grype
+  GRYPE_VERSION: v0.122.1
+  # renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
+  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+  # renovate: datasource=github-releases depName=google/osv-scanner
+  OSV_VERSION: v2.7.1
+  # renovate: datasource=github-releases depName=zizmorcore/zizmor
+  ZIZMOR_VERSION: v1.33.1
+
+jobs:
+  suppressions:
+    name: Suppressions documented
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check ignore files against SECURITY.md
+        run: bash scripts/security/check-suppressions.sh
+
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No signature check: no cosign signature is published for this image
+      # (checked for 1.188.0). The digest pin is the only integrity control.
+      - name: Scan (SARIF)
+        id: scan
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          # Without --error, findings do not change the exit code, so a
+          # non-zero exit means the scan itself failed.
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/out:/out" -w /src \
+            "$SEMGREP_IMAGE" \
+            semgrep scan --metrics=off --disable-version-check \
+              --config p/typescript --config p/javascript \
+              --config p/secrets --config p/github-actions \
+              --sarif-output=/out/semgrep.sarif --json-output=/out/semgrep.json .
+          jq -e '.runs | length > 0' "$RUNNER_TEMP/out/semgrep.sarif" > /dev/null
+          echo "sarif=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload SARIF
+        if: always() && steps.scan.outputs.sarif == 'true'
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ runner.temp }}/out/semgrep.sarif
+          category: semgrep
+
+      - name: Gate (ERROR severity)
+        if: always() && steps.scan.outputs.sarif == 'true'
+        run: bash scripts/security/scan-gate.sh semgrep "$RUNNER_TEMP/out/semgrep.json"
+
+  osv:
+    name: OSV-Scanner
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install cosign
+        uses: step-security/cosign-installer@7eabe06ab43b288a5a840b4df320caecc0e3d597 # v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # The binary is only run once its SLSA provenance, signed by the SLSA
+      # generator for this repository and tag, has been verified against it.
+      - name: Download and verify OSV-Scanner
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/osv"
+          cd "$RUNNER_TEMP/osv"
+          for file in osv-scanner_linux_amd64 multiple.intoto.jsonl; do
+            curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+              --output "$file" \
+              "https://github.com/google/osv-scanner/releases/download/${OSV_VERSION}/$file"
+          done
+          cosign verify-blob-attestation \
+            --bundle multiple.intoto.jsonl --new-bundle-format --type slsaprovenance \
+            --certificate-identity-regexp '^https://github\.com/slsa-framework/slsa-github-generator/\.github/workflows/generator_generic_slsa3\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-github-workflow-repository google/osv-scanner \
+            --certificate-github-workflow-ref "refs/tags/${OSV_VERSION}" \
+            osv-scanner_linux_amd64
+          chmod +x osv-scanner_linux_amd64
+
+      - name: Scan (SARIF)
+        id: scan
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          for format in json sarif; do
+            rc=0
+            "$RUNNER_TEMP/osv/osv-scanner_linux_amd64" scan source -L package-lock.json \
+              --format "$format" --output-file "$RUNNER_TEMP/out/osv.$format" || rc=$?
+            # 1 means findings were reported; anything else is a failed scan.
+            [ "$rc" -le 1 ] || exit "$rc"
+          done
+          jq -e '.runs | length > 0' "$RUNNER_TEMP/out/osv.sarif" > /dev/null
+          echo "sarif=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload SARIF
+        if: always() && steps.scan.outputs.sarif == 'true'
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ runner.temp }}/out/osv.sarif
+          category: osv-scanner
+
+      - name: Gate (CVSS 7.0+ and malicious packages)
+        if: always() && steps.scan.outputs.sarif == 'true'
+        run: bash scripts/security/scan-gate.sh osv "$RUNNER_TEMP/out/osv.json"
+
+  grype:
+    name: Grype
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install cosign
+        uses: step-security/cosign-installer@7eabe06ab43b288a5a840b4df320caecc0e3d597 # v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # Nothing from the tarball is unpacked or run until the checksums file's
+      # signature and the tarball's checksum have both been verified. Anchore
+      # signs from release.yaml dispatched on main; identity and issuer as in
+      # verify_sign() of their installer:
+      # https://github.com/anchore/grype/blob/v0.122.1/install.sh
+      # https://github.com/anchore/grype/blob/v0.122.1/.github/workflows/release.yaml
+      # The identity does not name a version; the versioned file name in the
+      # signed checksums is what ties the tarball to GRYPE_VERSION.
+      - name: Download and verify Grype
+        run: |
+          set -euo pipefail
+          version="${GRYPE_VERSION#v}"
+          checksums="grype_${version}_checksums.txt"
+          tarball="grype_${version}_linux_amd64.tar.gz"
+          mkdir -p "$RUNNER_TEMP/grype-download" "$RUNNER_TEMP/grype-bin"
+          cd "$RUNNER_TEMP/grype-download"
+          for file in "$checksums" "$checksums.sigstore.json" "$tarball"; do
+            curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+              --output "$file" \
+              "https://github.com/anchore/grype/releases/download/${GRYPE_VERSION}/$file"
+          done
+          cosign verify-blob \
+            --bundle "$checksums.sigstore.json" \
+            --certificate-identity https://github.com/anchore/grype/.github/workflows/release.yaml@refs/heads/main \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$checksums"
+          # Fails if the signed file has no line for this exact tarball name.
+          awk -v name="$tarball" '$2 == name' "$checksums" > tarball.sha256
+          sha256sum --check --strict tarball.sha256
+          tar -xzf "$tarball" -C "$RUNNER_TEMP/grype-bin" grype
+
+      - name: Scan (SARIF)
+        id: scan
+        env:
+          GRYPE_CHECK_FOR_APP_UPDATE: 'false'
+          SYFT_JAVASCRIPT_INCLUDE_DEV_DEPENDENCIES: 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          # No --fail-on: a non-zero exit means the scan itself failed.
+          GRYPE_DB_CACHE_DIR="$RUNNER_TEMP/cache" "$RUNNER_TEMP/grype-bin/grype" \
+            dir:. -o json="$RUNNER_TEMP/out/grype.json" -o sarif="$RUNNER_TEMP/out/grype.sarif"
+          jq -e '.runs | length > 0' "$RUNNER_TEMP/out/grype.sarif" > /dev/null
+          echo "sarif=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload SARIF
+        if: always() && steps.scan.outputs.sarif == 'true'
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ runner.temp }}/out/grype.sarif
+          category: grype
+
+      - name: Gate (High and Critical)
+        if: always() && steps.scan.outputs.sarif == 'true'
+        run: bash scripts/security/scan-gate.sh grype "$RUNNER_TEMP/out/grype.json"
+
+  trivy:
+    name: Trivy (filesystem)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install cosign
+        uses: step-security/cosign-installer@7eabe06ab43b288a5a840b4df320caecc0e3d597 # v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # Runs before the image does; a failure skips the scan and fails the job.
+      # Trivy signs its images keylessly (docker_signs in goreleaser.yml) from
+      # .github/workflows/reusable-release.yaml, run on a v* tag push:
+      # https://github.com/aquasecurity/trivy/blob/v0.76.2/docs/getting-started/signature-verification.md
+      # https://github.com/aquasecurity/trivy/blob/v0.76.2/.github/workflows/reusable-release.yaml
+      - name: Verify Trivy image signature
+        run: |
+          set -euo pipefail
+          ref="${TRIVY_IMAGE%@*}"
+          cosign verify \
+            --certificate-identity "https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v${ref##*:}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "${ref%:*}@${TRIVY_IMAGE##*@}"
+
+      - name: Scan (SARIF)
+        id: scan
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/cache"
+          trivy() {
+            docker run --rm --user "$(id -u):$(id -g)" -e HOME=/cache \
+              -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/out:/out" -v "$RUNNER_TEMP/cache:/cache" -w /src \
+              "$TRIVY_IMAGE" --cache-dir /cache "$@"
+          }
+          # Findings do not change the exit code here, so a non-zero exit
+          # means the scan itself failed. One scan feeds both SARIF and gate.
+          trivy fs --include-dev-deps --scanners vuln,secret --ignorefile .trivyignore.yaml \
+            --format json --output /out/trivy.json .
+          trivy convert --format sarif --output /out/trivy.sarif /out/trivy.json
+          jq -e '.runs | length > 0' "$RUNNER_TEMP/out/trivy.sarif" > /dev/null
+          echo "sarif=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload SARIF
+        if: always() && steps.scan.outputs.sarif == 'true'
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ runner.temp }}/out/trivy.sarif
+          category: trivy-fs
+
+      - name: Gate (High and Critical)
+        if: always() && steps.scan.outputs.sarif == 'true'
+        run: bash scripts/security/scan-gate.sh trivy "$RUNNER_TEMP/out/trivy.json"
+
+  zizmor:
+    name: zizmor (workflows)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download and verify zizmor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tarball="zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          mkdir -p "$RUNNER_TEMP/zizmor"
+          cd "$RUNNER_TEMP/zizmor"
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+            --output "$tarball" \
+            "https://github.com/zizmorcore/zizmor/releases/download/${ZIZMOR_VERSION}/$tarball"
+          gh attestation verify "$tarball" --repo zizmorcore/zizmor \
+            --signer-workflow zizmorcore/zizmor/.github/workflows/release-binaries.yml \
+            --source-ref "refs/tags/${ZIZMOR_VERSION}"
+          tar -xzf "$tarball"
+
+      - name: Scan (SARIF)
+        id: scan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          for format in json sarif; do
+            # --no-exit-codes: a non-zero exit means the audit itself failed.
+            "$RUNNER_TEMP/zizmor/zizmor" --no-exit-codes --format "$format" .github \
+              > "$RUNNER_TEMP/out/zizmor.$format"
+          done
+          jq -e '.runs | length > 0' "$RUNNER_TEMP/out/zizmor.sarif" > /dev/null
+          echo "sarif=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload SARIF
+        if: always() && steps.scan.outputs.sarif == 'true'
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ runner.temp }}/out/zizmor.sarif
+          category: zizmor
+
+      - name: Gate (High)
+        if: always() && steps.scan.outputs.sarif == 'true'
+        run: bash scripts/security/scan-gate.sh zizmor "$RUNNER_TEMP/out/zizmor.json"

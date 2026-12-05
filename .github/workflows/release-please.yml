@@ -51,8 +51,10 @@ jobs:
       id-token: write
       attestations: write
     env:
-      VS_MARKETPLACE_TOKEN: ${{ secrets.VS_MARKETPLACE_TOKEN }}
-      OPEN_VSX_TOKEN: ${{ secrets.OPEN_VSX_TOKEN }}
+      # Booleans only: the tokens themselves are passed to the publish steps
+      # alone, so install and packaging scripts cannot read them.
+      HAS_VS_MARKETPLACE_TOKEN: ${{ secrets.VS_MARKETPLACE_TOKEN != '' }}
+      HAS_OPEN_VSX_TOKEN: ${{ secrets.OPEN_VSX_TOKEN != '' }}
     steps:
       # On a normal run, release-please just created the release and handed us its tag/upload_url
       # directly. On a manual re-run (release already exists, e.g. retrying after a packaging fix),
@@ -105,12 +107,12 @@ jobs:
         run: npm run build
 
       - name: Package extension
-        run: npx @vscode/vsce package
+        run: npx --no-install vsce package
 
       # CycloneDX SBOM covering every prod dependency in the packaged .vsix, for
       # downstream vulnerability/license auditing without re-resolving the tree.
       - name: Generate SBOM
-        run: npx @cyclonedx/cyclonedx-npm --ignore-npm-errors --output-file sbom.cdx.json
+        run: npx --no-install cyclonedx-npm --ignore-npm-errors --output-file sbom.cdx.json
 
       # Cryptographically binds the .vsix and its SBOM to this workflow run and
       # commit (Sigstore-backed, keyless — no secrets to manage). Verify with:
@@ -164,18 +166,18 @@ jobs:
       # continue-on-error so a failure here (e.g. re-running on an already-published version)
       # doesn't prevent the independent Open VSX step below from running.
       - name: Publish to Visual Studio Marketplace
-        if: ${{ env.VS_MARKETPLACE_TOKEN != '' }}
+        if: ${{ env.HAS_VS_MARKETPLACE_TOKEN == 'true' }}
         continue-on-error: true
         uses: HaaLeo/publish-vscode-extension@1b8df468b849f76a143b8c18bf0ffa2075398d12 # v2
         with:
-          pat: ${{ env.VS_MARKETPLACE_TOKEN }}
+          pat: ${{ secrets.VS_MARKETPLACE_TOKEN }}
           registryUrl: https://marketplace.visualstudio.com
 
       # Publishes to Open VSX Registry (skipped until OPEN_VSX_TOKEN is set)
       - name: Publish to Open VSX Registry
-        if: ${{ env.OPEN_VSX_TOKEN != '' }}
+        if: ${{ env.HAS_OPEN_VSX_TOKEN == 'true' }}
         continue-on-error: true
         uses: HaaLeo/publish-vscode-extension@1b8df468b849f76a143b8c18bf0ffa2075398d12 # v2
         with:
-          pat: ${{ env.OPEN_VSX_TOKEN }}
+          pat: ${{ secrets.OPEN_VSX_TOKEN }}
           registryUrl: https://open-vsx.org

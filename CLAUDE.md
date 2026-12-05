@@ -81,7 +81,15 @@ Every change is expected to clear this bar before it's mergeable:
   the real `vscode` API. Run locally with `npm run test:e2e` (builds the
   extension, bundles `test/e2e/**` with esbuild, then launches the test
   host — needs a display or `xvfb-run` on headless Linux).
-- **Security scanning clean.** CodeQL runs on every push/PR
-  (`.github/workflows/codeql.yml`); `npm audit --audit-level=high` (via
-  `scripts/wfb_dep_update.sh`) gates dependency updates on high/critical
-  findings.
+- **Security scanning clean.** CodeQL (code and workflows) and
+  `.github/workflows/security-scan.yml` run on pushes and PRs: Semgrep blocks
+  on ERROR, OSV-Scanner on CVSS 7.0+ and malicious packages, Grype and Trivy
+  on High/Critical, zizmor on High. `npx audit-ci` in CI and `npm audit
+  --audit-level=high` (via `scripts/wfb_dep_update.sh`) gate on High/Critical.
+  All of this is CI only, not `lefthook`.
+- **Known vulnerabilities are public.** Every known finding is listed in
+  `SECURITY.md`, whatever its severity. Suppress only findings with no usable
+  fix, in `.grype.yaml` / `.trivyignore.yaml` / `osv-scanner.toml` /
+  `audit-ci.json`, with a reason and review date. Indirect dependencies may be
+  bumped by minor or patch to pick up a fix; don't force a major bump on them
+  (e.g. via `overrides`) — wait for the parent package to move.
