@@ -16,3 +16,7 @@ CLAUDE.md
 .vscodeignore
 **/*.map
 .claude/
+.grype.yaml
+.trivyignore.yaml
+osv-scanner.toml
+audit-ci.json

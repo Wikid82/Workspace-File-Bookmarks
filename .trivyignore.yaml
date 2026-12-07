@@ -1,0 +1,20 @@
+# Trivy suppressions, passed with --ignorefile by the Trivy job in
+# .github/workflows/security-scan.yml. A plain .trivyignore is not read.
+#
+# Policy (same as .github/codeql/codeql-suppressions.yml): findings block by
+# default; every exception carries a reason and a review date, and blocks the
+# build again once that date passes (Trivy enforces expired_at itself).
+#
+# - Suppress only findings with no available fix. If a fix exists, upgrade.
+#   Trivy cannot express that condition, so re-check it at each review.
+# - Every suppressed ID needs a row in SECURITY.md "Known vulnerabilities".
+# - scripts/security/check-suppressions.sh enforces the required fields in CI.
+#
+# Entry format (all fields required):
+#   - id: <CVE or GHSA id, exactly as Trivy reports it>
+#     purls: [<package URL of the affected package and version>]
+#     statement: <why this is accepted>
+#     expired_at: <YYYY-MM-DD>      # the review date
+#
+# No suppressions are currently on file.
+vulnerabilities: []

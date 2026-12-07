@@ -1,0 +1,14 @@
+# OSV-Scanner suppressions, read by the OSV-Scanner job in
+# .github/workflows/security-scan.yml.
+#
+# Policy: suppress only findings with no available fix. Every entry needs a
+# reason, a review date and a row in SECURITY.md "Known vulnerabilities";
+# scripts/security/check-suppressions.sh enforces this in CI.
+#
+# Entry format (all fields required):
+#   [[IgnoredVulns]]
+#   id = "GHSA-xxxx-xxxx-xxxx"
+#   ignoreUntil = 2027-01-01
+#   reason = "why this is accepted"
+#
+# No suppressions are currently on file.
