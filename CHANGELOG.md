@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.13.4](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.13.3...workspace-file-bookmarks-v1.13.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** update Node.js version to 26.14.0 in CI workflows ([49ff2d7](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/49ff2d74e1049249fed3dd474d254b5aec180ea4))
+* **ci:** update step-security/harden-runner to version 2.24.0 ([fac3f48](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/fac3f4834748bd530d03bbdde00e8bcbff19ba24))
+* **deps:** update @azure/msal-browser, @azure/msal-common, and @azure/msal-node to latest versions ([c215511](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/c21551139bc5fa67c3781c05fd8a50d6780af00a))
+* **deps:** update @typescript/native to version 7.1.0-dev.20261130.1 ([577c54c](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/577c54c4a741a32fbef21f6dd514ba9f801a290e))
+* **deps:** update @typescript/native to version 7.1.0-dev.20261201.1 ([0bc84f9](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/0bc84f9a51fb602d5d2d3e0435adf411ad0c463d))
+* **deps:** update @typescript/native to version 7.1.0-dev.20261202.1 ([4482f1e](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/4482f1e2dde8ad6525c306e058d657774edec54f))
+* **deps:** update actions/setup-node to version 7.2.0 for CI workflows ([7ff54d7](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/7ff54d70922009d8dac7b2028fb95cbe2ba9d52a))
+* **deps:** update audit-ci to version 7.1.1 and add update script ([6c267c4](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/6c267c4037c32c18b8e0936a96f9a81082ee2050))
+* **deps:** update lefthook to version 2.3.1 ([2593945](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/25939456fed32e1ba813a219d83cd1a755a1108b))
+* **deps:** update prettier to version 3.10.2 ([3a3254d](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/3a3254d50606a985720a00e0b7983ade244cdbfe))
+* **deps:** update serialize-javascript to version 7.1.5 ([071c7bd](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/071c7bd999031babf30f7fb39a9f89238aa51e30))
+* **deps:** update vite to version 8.4.1 ([4030bbe](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/4030bbedade7916fd2d028c80056b6abfc02a125))
+
 ## [1.13.3](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.13.2...workspace-file-bookmarks-v1.13.3) (2026-11-30)
 
 
