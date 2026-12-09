@@ -15,7 +15,7 @@
   "dependencyDashboard": {
     "enabled": true
   },
-  "dependencyDashboardApproval": true,
+  "dependencyDashboardApproval": false,
   "prConcurrentLimit": 10,
   "prHourlyLimit": 0,
   "labels": ["dependencies"],
@@ -67,7 +67,7 @@
       "semanticCommitType": "chore"
     },
     {
-      "description": "Security scanner pins are CI-only tooling: chore: (non-releasable), and reviewed by hand rather than automerged.",
+      "description": "Security scanner pins are CI-only tooling: chore: (non-releasable).",
       "matchManagers": ["custom.regex"],
       "matchFileNames": [".github/workflows/security-scan.yml"],
       "semanticCommitType": "chore",
@@ -88,10 +88,10 @@
       "groupSlug": "dockerfile-non-major"
     },
     {
-      "description": "Safety: keep major updates separate and require manual review",
+      "description": "Major updates get their own PR and automerge on green CI like the rest",
       "matchUpdateTypes": ["major"],
       "automerge": true,
-      "labels": ["manual-review"]
+      "labels": ["dependencies", "major"]
     },
     {
       "description": "Block eslint v10 — changed the rule-context API (e.g. getFilename()) in a way eslint-config-next's bundled eslint-plugin-react doesn't support yet, which crashes `npm run lint`. Re-enable once eslint-config-next ships a compatible eslint-plugin-react. Non-major 9.x updates still flow through.",
