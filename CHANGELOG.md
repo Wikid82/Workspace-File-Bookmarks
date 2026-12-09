@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.13.5](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.13.4...workspace-file-bookmarks-v1.13.5) (2026-12-09)
+
+
+### Bug Fixes
+
+* correct formatting of TRIVY_IMAGE in security-scan.yml ([dd254f6](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/dd254f63629d7c968dfed11a1cf1ae02d3cde999))
+* **deps:** enable automerge for vulnerability alerts and custom managers ([c5ff51a](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/c5ff51aae69b5addc068138eea3ea9c0f09d0ffe))
+* **deps:** enable automerge for vulnerability alerts and custom managers ([5b2efc4](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/5b2efc4db45e5df03934a8479656af0680d911e6))
+* **deps:** update eslint-config-prettier to version 10.2.0 ([3d3504d](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/3d3504daa38a764d787b9e8ee9944b29a5c496a3))
+* **deps:** update lefthook to version 2.3.2 ([bc864d6](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/bc864d6ba1865737e61a5dd15781d9ce6be26d2f))
+* **deps:** update Node.js version to 26.15.0 in CI workflows ([52c1a66](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/52c1a669813788c1d7fe1f431c6138d1921cb027))
+* **deps:** update Trivy image to version 0.77.0 ([5b7130f](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/5b7130f3619fcf841923643573c752fd549bf929))
+* **deps:** update TypeScript ESLint packages to version 8.75.0 ([1f0195b](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/1f0195bc01810787f2786098fe1da150bc04a964))
+* **deps:** update vite to version 8.4.2 ([21d08f6](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/21d08f63e93c378c232a3d64be996f3047dab69f))
+
 ## [1.13.4](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.13.3...workspace-file-bookmarks-v1.13.4) (2026-12-07)
 
 
