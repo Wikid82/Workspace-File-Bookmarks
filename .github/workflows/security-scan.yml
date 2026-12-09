@@ -42,7 +42,7 @@ env:
   # renovate: datasource=github-releases depName=anchore/grype
   GRYPE_VERSION: v0.122.1
   # renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
-  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
   # renovate: datasource=github-releases depName=google/osv-scanner
   OSV_VERSION: v2.7.1
   # renovate: datasource=github-releases depName=zizmorcore/zizmor
@@ -106,7 +106,7 @@ jobs:
 
       - name: Upload SARIF
         if: always() && steps.scan.outputs.sarif == 'true'
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: ${{ runner.temp }}/out/semgrep.sarif
           category: semgrep
@@ -176,7 +176,7 @@ jobs:
 
       - name: Upload SARIF
         if: always() && steps.scan.outputs.sarif == 'true'
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: ${{ runner.temp }}/out/osv.sarif
           category: osv-scanner
@@ -255,7 +255,7 @@ jobs:
 
       - name: Upload SARIF
         if: always() && steps.scan.outputs.sarif == 'true'
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: ${{ runner.temp }}/out/grype.sarif
           category: grype
@@ -321,7 +321,7 @@ jobs:
 
       - name: Upload SARIF
         if: always() && steps.scan.outputs.sarif == 'true'
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: ${{ runner.temp }}/out/trivy.sarif
           category: trivy-fs
@@ -381,7 +381,7 @@ jobs:
 
       - name: Upload SARIF
         if: always() && steps.scan.outputs.sarif == 'true'
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: ${{ runner.temp }}/out/zizmor.sarif
           category: zizmor
