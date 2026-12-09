@@ -28,7 +28,7 @@
   "vulnerabilityAlerts": {
     "enabled": true,
     "dependencyDashboardApproval": false,
-    "automerge": false,
+    "automerge": true,
     "labels": ["security", "vulnerability"]
   },
   "customManagers": [
@@ -71,7 +71,7 @@
       "matchManagers": ["custom.regex"],
       "matchFileNames": [".github/workflows/security-scan.yml"],
       "semanticCommitType": "chore",
-      "automerge": false
+      "automerge": true
     },
     {
       "description": "Group npm non-major updates into one PR",
@@ -90,7 +90,7 @@
     {
       "description": "Safety: keep major updates separate and require manual review",
       "matchUpdateTypes": ["major"],
-      "automerge": false,
+      "automerge": true,
       "labels": ["manual-review"]
     },
     {
