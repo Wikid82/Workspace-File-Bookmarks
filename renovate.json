@@ -59,12 +59,14 @@
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["major", "minor", "patch", "pin", "digest"],
       "groupName": "github-actions",
-      "groupSlug": "github-actions"
+      "groupSlug": "github-actions",
+      "automerge": true
     },
     {
       "description": "GitHub Actions bumps are CI-only — they don't change the bundled extension, so keep them as chore: (non-releasable) rather than deps: (cuts a release).",
       "matchManagers": ["github-actions"],
-      "semanticCommitType": "chore"
+      "semanticCommitType": "chore",
+      "automerge": true
     },
     {
       "description": "Security scanner pins are CI-only tooling: chore: (non-releasable).",
@@ -78,14 +80,16 @@
       "matchManagers": ["npm"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "groupName": "npm-non-major",
-      "groupSlug": "npm-non-major"
+      "groupSlug": "npm-non-major",
+      "automerge": true
     },
     {
       "description": "Group Dockerfile base image non-major updates into one PR",
       "matchManagers": ["dockerfile"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "groupName": "dockerfile-non-major",
-      "groupSlug": "dockerfile-non-major"
+      "groupSlug": "dockerfile-non-major",
+      "automerge": true
     },
     {
       "description": "Major updates get their own PR and automerge on green CI like the rest",
