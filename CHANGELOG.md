@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.13.6](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.13.5...workspace-file-bookmarks-v1.13.6) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** update @types/node to version 26.6.12 ([6eba4aa](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/6eba4aa8533b0560a8b4a4b64028175885272b4a))
+* **deps:** update semantic commit types and enable automerge for GitHub Actions and Dockerfile updates ([072eb0f](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/072eb0f39babdf78e3e47dfb2e9ffc4a75f3239a))
+
 ## [1.13.5](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.13.4...workspace-file-bookmarks-v1.13.5) (2026-12-09)
 
 
