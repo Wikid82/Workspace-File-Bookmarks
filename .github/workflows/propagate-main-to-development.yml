@@ -2,7 +2,11 @@ name: Propagate main to development
 
 # For hotfixes/CI-generated commits pushed straight to main — opens a PR
 # carrying those changes down to development so they don't only exist on
-# main. Deliberately does NOT also target nightly: nightly picks up
+# main. The PR's head is a dedicated `propagate/main-to-development` branch
+# (reset to main's tip on every run), not main itself: development requires
+# branches to be up to date (strict status checks), and a PR whose head is
+# main can never be "Update branch"-ed, so auto-merge would stall as BEHIND
+# whenever development moved. Deliberately does NOT also target nightly: nightly picks up
 # anything development gets via sync-nightly.yml's daily sync, so a second
 # PR there would just be redundant.
 #
@@ -20,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
 
 jobs:
@@ -49,19 +53,33 @@ jobs:
 
       - name: Create or update propagation PR
         if: steps.diff.outputs.ahead != '0'
+        env:
+          PROPAGATE_BRANCH: propagate/main-to-development
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
+            const { owner, repo } = context.repo;
+            const branch = process.env.PROPAGATE_BRANCH;
+
             const { data: existing } = await github.rest.pulls.list({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              owner,
+              repo,
               state: 'open',
-              head: `${context.repo.owner}:main`,
+              head: `${owner}:${branch}`,
               base: 'development',
             });
 
+            // Point the propagation branch at main's tip (create or force-reset).
+            // If a PR is already open, this also refreshes it with the new commits.
+            try {
+              await github.rest.git.createRef({ owner, repo, ref: `refs/heads/${branch}`, sha: context.sha });
+            } catch (e) {
+              if (e.status !== 422) throw e;
+              await github.rest.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha: context.sha, force: true });
+            }
+
             if (existing.length > 0) {
-              core.info(`Existing PR #${existing[0].number} already open for main -> development; leaving it as-is`);
+              core.info(`PR #${existing[0].number} already open for ${branch} -> development; branch refreshed to ${context.sha}`);
               return;
             }
 
@@ -69,7 +87,7 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               title: 'chore: propagate main into development',
-              head: 'main',
+              head: branch,
               base: 'development',
               body: [
                 'Automated PR carrying commits pushed directly to `main` (hotfixes, CI-generated',
