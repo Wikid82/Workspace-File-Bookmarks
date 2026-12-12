@@ -57,6 +57,11 @@ jobs:
           PROPAGATE_BRANCH: propagate/main-to-development
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
+          # PROPAGATE_TOKEN: fine-grained PAT (this repo only; Contents and
+          # Pull requests read/write). PRs opened with GITHUB_TOKEN don't
+          # trigger pull_request workflows, so checks would never start
+          # without approval. Falls back to GITHUB_TOKEN if unset.
+          github-token: ${{ secrets.PROPAGATE_TOKEN || secrets.GITHUB_TOKEN }}
           script: |
             const { owner, repo } = context.repo;
             const branch = process.env.PROPAGATE_BRANCH;
