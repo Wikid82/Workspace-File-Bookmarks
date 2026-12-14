@@ -82,6 +82,7 @@
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "groupName": "npm-non-major",
       "groupSlug": "npm-non-major",
+      "semanticCommitType": "fix(deps)",
       "automerge": true
     },
     {
