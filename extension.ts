@@ -810,6 +810,232 @@ export class BookmarksTreeProvider
   }
 }
 
+/** A context key's value while judging another extension's menu rule; `undefined` means unknown. */
+export type ContextLookup = (key: string) => { value: unknown } | undefined;
+
+/** `undefined` is "cannot tell", which callers treat as not met. */
+type Truth = boolean | undefined;
+
+const WHEN_TOKEN =
+  /\s*(=~\s*\/(?:\\.|[^/\\])*\/[a-z]*|&&|\|\||[=!]=|[<>]=?|[!()]|'[^']*'|[^\s!=<>()&|']+)/y;
+
+function tokenizeWhen(clause: string): string[] | undefined {
+  const tokens: string[] = [];
+  const source = clause.trimEnd();
+  WHEN_TOKEN.lastIndex = 0;
+  while (WHEN_TOKEN.lastIndex < source.length) {
+    const match = WHEN_TOKEN.exec(source);
+    if (!match) {
+      return undefined;
+    }
+    tokens.push(match[1]);
+  }
+  return tokens;
+}
+
+function negate(value: Truth): Truth {
+  return value === undefined ? undefined : !value;
+}
+
+/** Three-valued AND (`decisive` false) or OR (`decisive` true). */
+function combine(left: Truth, right: Truth, decisive: boolean): Truth {
+  if (left === decisive || right === decisive) {
+    return decisive;
+  }
+  return left === undefined || right === undefined ? undefined : !decisive;
+}
+
+function matchesRegex(literal: string, value: unknown): Truth {
+  const end = literal.lastIndexOf('/');
+  try {
+    const flags = literal.slice(end + 1).replace(/[gy]/g, '');
+    return new RegExp(literal.slice(literal.indexOf('/') + 1, end), flags).test(
+      String(value ?? ''),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+function compareWhen(value: unknown, operator: string, expected: string): boolean {
+  switch (operator) {
+    case '==':
+      return String(value ?? '') === expected;
+    case '!=':
+      return String(value ?? '') !== expected;
+    case '<':
+      return Number(value) < Number(expected);
+    case '<=':
+      return Number(value) <= Number(expected);
+    case '>':
+      return Number(value) > Number(expected);
+    default:
+      return Number(value) >= Number(expected);
+  }
+}
+
+/**
+ * Evaluates a VS Code `when` clause against what we know about a file. Anything
+ * unparseable, or resting on a key `lookup` cannot answer, is `undefined`.
+ */
+export function evaluateWhen(clause: string | undefined, lookup: ContextLookup): Truth {
+  if (!clause?.trim()) {
+    return true;
+  }
+  const tokens = tokenizeWhen(clause);
+  if (!tokens) {
+    return undefined;
+  }
+  let position = 0;
+  let malformed = false;
+
+  const parseOr = (): Truth => {
+    let result = parseAnd();
+    while (tokens[position] === '||') {
+      position++;
+      result = combine(result, parseAnd(), true);
+    }
+    return result;
+  };
+
+  const parseAnd = (): Truth => {
+    let result = parseTerm();
+    while (tokens[position] === '&&') {
+      position++;
+      result = combine(result, parseTerm(), false);
+    }
+    return result;
+  };
+
+  const parseTerm = (): Truth => {
+    const token = tokens[position++];
+    if (token === '!') {
+      return negate(parseTerm());
+    }
+    if (token === '(') {
+      const inner = parseOr();
+      if (tokens[position++] !== ')') {
+        malformed = true;
+      }
+      return inner;
+    }
+    if (token === undefined || /^(&&|\|\||\)|[=!<>]=|[<>])/.test(token)) {
+      malformed = true;
+      return undefined;
+    }
+    if (token === 'true' || token === 'false') {
+      return token === 'true';
+    }
+    return parseComparison(token);
+  };
+
+  const parseComparison = (key: string): Truth => {
+    const operator = tokens[position] ?? '';
+    if (operator === 'in' || (operator === 'not' && tokens[position + 1] === 'in')) {
+      position += operator === 'in' ? 2 : 3;
+      return undefined;
+    }
+    const known = lookup(key);
+    if (operator.startsWith('=~')) {
+      position++;
+      return known && matchesRegex(operator, known.value);
+    }
+    if (/^([=!<>]=|[<>])$/.test(operator)) {
+      const expected = tokens[position + 1];
+      position += 2;
+      if (expected === undefined) {
+        malformed = true;
+        return undefined;
+      }
+      return known && compareWhen(known.value, operator, expected.replace(/^'|'$/g, ''));
+    }
+    return known && Boolean(known.value);
+  };
+
+  const result = parseOr();
+  return malformed || position !== tokens.length ? undefined : result;
+}
+
+/** One thing another extension offers on a file in the Explorer. */
+export interface ExtensionAction {
+  command: string;
+  title: string;
+  extensionName: string;
+}
+
+interface ContributedCommand {
+  command: string;
+  title: string | { value: string };
+  enablement?: string;
+}
+
+interface ContributedMenuItem {
+  command?: string;
+  submenu?: string;
+  when?: string;
+}
+
+interface ExtensionManifest {
+  name?: string;
+  displayName?: string;
+  contributes?: {
+    commands?: ContributedCommand | ContributedCommand[];
+    submenus?: Array<{ id: string; label: string }>;
+    menus?: Record<string, ContributedMenuItem[]>;
+  };
+}
+
+/** The `explorer/context` entries of every other extension whose rules are met. */
+export function collectExtensionActions(
+  extensions: ReadonlyArray<{ id: string; packageJSON: ExtensionManifest }>,
+  ownId: string,
+  lookup: ContextLookup,
+): ExtensionAction[] {
+  const commands = new Map(
+    extensions
+      .flatMap(({ packageJSON }) => [packageJSON.contributes?.commands ?? []].flat())
+      .map((command) => [command.command, command]),
+  );
+  const actions = new Map<string, ExtensionAction>();
+
+  for (const { id, packageJSON } of extensions) {
+    if (id.toLowerCase() === ownId.toLowerCase()) {
+      continue;
+    }
+    const { menus = {}, submenus = [] } = packageJSON.contributes ?? {};
+    const extensionName = packageJSON.displayName ?? packageJSON.name ?? id;
+
+    const walk = (menuId: string, prefix: string, visited: Set<string>) => {
+      for (const item of menus[menuId] ?? []) {
+        if (evaluateWhen(item.when, lookup) !== true) {
+          continue;
+        }
+        const submenu = submenus.find((s) => s.id === item.submenu);
+        if (submenu && !visited.has(submenu.id)) {
+          walk(submenu.id, `${prefix}${submenu.label}: `, new Set([...visited, submenu.id]));
+        }
+        const command = item.command ? commands.get(item.command) : undefined;
+        if (
+          !command ||
+          actions.has(command.command) ||
+          evaluateWhen(command.enablement, lookup) !== true
+        ) {
+          continue;
+        }
+        const title = typeof command.title === 'string' ? command.title : command.title.value;
+        actions.set(command.command, {
+          command: command.command,
+          title: `${prefix}${title}`,
+          extensionName,
+        });
+      }
+    };
+    walk('explorer/context', '', new Set());
+  }
+
+  return [...actions.values()].sort((a, b) => a.extensionName.localeCompare(b.extensionName));
+}
+
 /** Case-insensitive substring match against a bookmark's label, relative path, and workspace folder name. */
 export function matchesSearchFilter(bookmark: Bookmark, query: string): boolean {
   const needle = query.trim().toLowerCase();
