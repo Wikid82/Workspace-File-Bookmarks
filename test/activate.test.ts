@@ -15,8 +15,8 @@ describe('activate', () => {
       'workspace-file-bookmarks-view',
       expect.objectContaining({ canSelectMany: true }),
     );
-    expect(commands.registerCommand).toHaveBeenCalledTimes(30);
-    expect((context as any).subscriptions).toHaveLength(31); // tree view + 30 commands
+    expect(commands.registerCommand).toHaveBeenCalledTimes(31);
+    expect((context as any).subscriptions).toHaveLength(32); // tree view + 31 commands
   });
 
   it('exercises every registered command handler at least once', async () => {
@@ -52,6 +52,7 @@ describe('activate', () => {
     await handlers.get('workspace-file-bookmarks.removeBookmark')?.({ bookmark });
     await handlers.get('workspace-file-bookmarks.renameBookmark')?.({ bookmark });
     await handlers.get('workspace-file-bookmarks.editTags')?.({ bookmark });
+    await handlers.get('workspace-file-bookmarks.extensionActions')?.({ bookmark });
     await handlers.get('workspace-file-bookmarks.filterByTag')?.();
     await handlers.get('workspace-file-bookmarks.clearTagFilter')?.();
     await handlers.get('workspace-file-bookmarks.filterBookmarks')?.();
@@ -85,8 +86,8 @@ describe('activate', () => {
     await handlers.get('workspace-file-bookmarks.revealBookmarkInExplorer')?.({ bookmark });
     await handlers.get('workspace-file-bookmarks.revealBookmarkInFileManager')?.({ bookmark });
 
-    expect(commands.registerCommand).toHaveBeenCalledTimes(30);
-    expect((context as any).subscriptions).toHaveLength(31); // tree view + 30 commands
+    expect(commands.registerCommand).toHaveBeenCalledTimes(31);
+    expect((context as any).subscriptions).toHaveLength(32); // tree view + 31 commands
   });
 });
 

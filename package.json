@@ -86,6 +86,11 @@
         "category": "Workspace File Bookmarks"
       },
       {
+        "command": "workspace-file-bookmarks.extensionActions",
+        "title": "Extension Actions...",
+        "category": "Workspace File Bookmarks"
+      },
+      {
         "command": "workspace-file-bookmarks.removeBookmark",
         "title": "Remove Bookmark",
         "category": "Workspace File Bookmarks",
@@ -290,7 +295,18 @@
           "group": "9_data@2"
         }
       ],
+      "commandPalette": [
+        {
+          "command": "workspace-file-bookmarks.extensionActions",
+          "when": "false"
+        }
+      ],
       "view/item/context": [
+        {
+          "command": "workspace-file-bookmarks.extensionActions",
+          "when": "view == workspace-file-bookmarks-view && viewItem == bookmarkItem && isWorkspaceTrusted && !listMultiSelection",
+          "group": "4_extensions@1"
+        },
         {
           "command": "workspace-file-bookmarks.removeBookmark",
           "when": "view == workspace-file-bookmarks-view && viewItem == bookmarkItem",

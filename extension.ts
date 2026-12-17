@@ -1,3 +1,4 @@
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 
 const STORAGE_KEY_BOOKMARKS = 'fileBookmarks.bookmarks';
@@ -233,6 +234,7 @@ function generateId(): string {
 export interface ExtensionApi {
   store: BookmarkStore;
   provider: BookmarksTreeProvider;
+  listExtensionActions: (uri: vscode.Uri) => Promise<ExtensionAction[]>;
 }
 
 export function activate(context: vscode.ExtensionContext): ExtensionApi {
@@ -284,6 +286,10 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
     vscode.commands.registerCommand(
       'workspace-file-bookmarks.renameBookmark',
       (item: BookmarkTreeItem) => renameBookmark(store, item),
+    ),
+    vscode.commands.registerCommand(
+      'workspace-file-bookmarks.extensionActions',
+      (item: BookmarkTreeItem) => showExtensionActions(item),
     ),
     vscode.commands.registerCommand('workspace-file-bookmarks.editTags', (item: BookmarkTreeItem) =>
       editBookmarkTags(store, item),
@@ -371,7 +377,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
     ),
   );
 
-  return { store, provider };
+  return { store, provider, listExtensionActions };
 }
 
 export function deactivate() {}
@@ -1034,6 +1040,86 @@ export function collectExtensionActions(
   }
 
   return [...actions.values()].sort((a, b) => a.extensionName.localeCompare(b.extensionName));
+}
+
+const EXTENSION_ID = 'Wikid82.workspace-file-bookmarks';
+
+/** What `uri` would look like to a `when` clause if it were selected in the Explorer. */
+async function explorerContext(uri: vscode.Uri): Promise<ContextLookup> {
+  let languageId: string | undefined;
+  try {
+    languageId = (await vscode.workspace.openTextDocument(uri)).languageId;
+  } catch {
+    // Not openable as text (e.g. binary): rules about the language stay unknown.
+  }
+  const facts = new Map<string, unknown>([
+    ['resource', uri.toString()],
+    ['resourceScheme', uri.scheme],
+    ['resourcePath', uri.fsPath],
+    ['resourceFilename', path.posix.basename(uri.path)],
+    ['resourceExtname', path.posix.extname(uri.path)],
+    ['resourceDirname', path.dirname(uri.fsPath)],
+    ['resourceSet', true],
+    ['explorerViewletVisible', true],
+    ['explorerResourceIsFolder', false],
+    ['explorerResourceIsRoot', false],
+    ['listMultiSelection', false],
+    ['isWeb', false],
+    ['virtualWorkspace', false],
+    ['shellExecutionSupported', true],
+    ['isLinux', process.platform === 'linux'],
+    ['isMac', process.platform === 'darwin'],
+    ['isWindows', process.platform === 'win32'],
+    ['remoteName', vscode.env.remoteName ?? ''],
+    ['isWorkspaceTrusted', vscode.workspace.isTrusted],
+  ]);
+  if (languageId) {
+    facts.set('resourceLangId', languageId);
+  }
+  const configuration = vscode.workspace.getConfiguration(undefined, uri);
+  return (key) => {
+    if (key.startsWith('config.')) {
+      return { value: configuration.get(key.slice('config.'.length)) };
+    }
+    return facts.has(key) ? { value: facts.get(key) } : undefined;
+  };
+}
+
+export async function listExtensionActions(uri: vscode.Uri): Promise<ExtensionAction[]> {
+  return collectExtensionActions(vscode.extensions.all, EXTENSION_ID, await explorerContext(uri));
+}
+
+export async function showExtensionActions(item: BookmarkTreeItem): Promise<void> {
+  const { label } = item.bookmark;
+  const uri = vscode.Uri.parse(item.bookmark.uri);
+  try {
+    await vscode.workspace.fs.stat(uri);
+  } catch {
+    vscode.window.showInformationMessage(`"${label}" no longer exists.`);
+    return;
+  }
+  const actions = await listExtensionActions(uri);
+  if (actions.length === 0) {
+    vscode.window.showInformationMessage(`No extension actions for "${label}".`);
+    return;
+  }
+  const picked = await vscode.window.showQuickPick(
+    actions.map((action) => ({
+      label: action.title,
+      description: action.extensionName,
+      action,
+    })),
+    { placeHolder: `Extension actions for ${label}` },
+  );
+  if (!picked) {
+    return;
+  }
+  try {
+    await vscode.commands.executeCommand(picked.action.command, uri, [uri]);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    vscode.window.showErrorMessage(`Could not run "${picked.action.title}": ${reason}`);
+  }
 }
 
 /** Case-insensitive substring match against a bookmark's label, relative path, and workspace folder name. */

@@ -28,6 +28,7 @@ listings with a visual convert far better than text-only ones.
 - **Organize into folders** — create, rename, delete, and move bookmarks between your own folders via right-click "Move to Folder...".
 - **Open a whole folder at once** — right-click a bookmark folder to open every file inside it.
 - **Looks like your Explorer** — bookmarks use your file icon theme and show the same git and problem decorations.
+- **Extension Actions** — right-click a bookmark and choose "Extension Actions..." to run what your other extensions offer on that file in the Explorer, such as running a script or starting a Compose project. The list is worked out from each extension's own menu rules; a rule that depends on information only that extension has hides the entry (for example, Markdown's "Open Preview"). The Explorer's own file operations are not included, and the entry is hidden when several bookmarks are selected.
 - **Tree or flat list** — toggle the sidebar view from the title bar to match how you think.
 - **Multi-root aware** — each bookmark shows which repository/workspace folder it belongs to.
 - **Persists per workspace** — bookmarks are stored in VS Code's workspace state, so they survive reloads.

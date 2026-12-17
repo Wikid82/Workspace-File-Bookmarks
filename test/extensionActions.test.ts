@@ -1,5 +1,13 @@
-import { describe, it, expect } from 'vitest';
-import { evaluateWhen, collectExtensionActions, type ContextLookup } from '../extension';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import {
+  evaluateWhen,
+  collectExtensionActions,
+  listExtensionActions,
+  showExtensionActions,
+  BookmarkTreeItem,
+  type ContextLookup,
+} from '../extension';
+import { commands, extensions, window, workspace, Uri } from './vscode-mock';
 
 const known: Record<string, unknown> = {
   resourceLangId: 'shellscript',
@@ -117,5 +125,95 @@ describe('collectExtensionActions', () => {
       'A',
       'B',
     ]);
+  });
+});
+
+describe('Extension Actions on a bookmark', () => {
+  const uri = Uri.parse('file:///repo/src/a.sh');
+  const item = new BookmarkTreeItem(
+    {
+      id: '1',
+      uri: uri.toString(),
+      label: 'a.sh',
+      relativePath: 'src/a.sh',
+      workspaceFolderName: 'repo',
+      folderId: null,
+      createdAt: 0,
+    },
+    [],
+  );
+
+  function install(...when: Array<string | undefined>) {
+    extensions.all = when.map((clause, i) =>
+      fake(`x${i}`, {
+        commands: [{ command: `x${i}.run`, title: 'Run' }],
+        menus: { 'explorer/context': [{ command: `x${i}.run`, when: clause }] },
+      }),
+    );
+  }
+
+  const listed = async () => (await listExtensionActions(uri as any)).map((a) => a.command);
+
+  beforeEach(() => {
+    install(undefined);
+    workspace.fs.stat.mockResolvedValue({});
+    workspace.openTextDocument.mockResolvedValue({ languageId: 'shellscript' });
+    workspace.getConfiguration.mockReturnValue({ get: (key: string) => key === 'x.enabled' });
+    window.showQuickPick.mockImplementation(async (rows: unknown[]) => rows[0]);
+    commands.executeCommand.mockReset();
+  });
+
+  it('runs the picked action the way the Explorer does', async () => {
+    await showExtensionActions(item);
+    expect(window.showQuickPick).toHaveBeenCalledWith(
+      [expect.objectContaining({ label: 'Run', description: 'X0' })],
+      expect.anything(),
+    );
+    expect(commands.executeCommand).toHaveBeenCalledWith('x0.run', uri, [uri]);
+  });
+
+  it('does nothing when the picker is dismissed', async () => {
+    window.showQuickPick.mockResolvedValue(undefined);
+    await showExtensionActions(item);
+    expect(commands.executeCommand).not.toHaveBeenCalled();
+  });
+
+  it('says so when the file no longer exists', async () => {
+    workspace.fs.stat.mockRejectedValue(new Error('gone'));
+    await showExtensionActions(item);
+    expect(window.showInformationMessage).toHaveBeenCalledWith('"a.sh" no longer exists.');
+    expect(window.showQuickPick).not.toHaveBeenCalled();
+  });
+
+  it('says so when nothing applies', async () => {
+    extensions.all = [];
+    await showExtensionActions(item);
+    expect(window.showInformationMessage).toHaveBeenCalledWith('No extension actions for "a.sh".');
+    expect(window.showQuickPick).not.toHaveBeenCalled();
+  });
+
+  it('names the action that failed', async () => {
+    commands.executeCommand.mockRejectedValue(new Error('boom'));
+    await showExtensionActions(item);
+    expect(window.showErrorMessage).toHaveBeenCalledWith('Could not run "Run": boom');
+  });
+
+  it('knows the file, settings, trust and desktop facts', async () => {
+    install(
+      'resourceExtname == .sh && resourceFilename == a.sh && resourceScheme == file',
+      'resourceDirname == /repo/src && resourcePath == /repo/src/a.sh',
+      'config.x.enabled && isWorkspaceTrusted && shellExecutionSupported',
+      'explorerViewletVisible && resourceSet && !explorerResourceIsFolder && !listMultiSelection',
+      "!isWeb && !virtualWorkspace && !explorerResourceIsRoot && remoteName == ''",
+      'resource =~ /a\\.sh$/ && (isLinux || isMac || isWindows)',
+    );
+    expect(await listed()).toHaveLength(6);
+    expect(vi.mocked(workspace.getConfiguration)).toHaveBeenCalledWith(undefined, uri);
+  });
+
+  it('still lists language-independent actions for a file it cannot open', async () => {
+    workspace.openTextDocument.mockRejectedValue(new Error('binary'));
+    install(undefined, 'resourceLangId == shellscript');
+    expect(await listed()).toEqual(['x0.run']);
   });
 });
