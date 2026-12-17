@@ -27,6 +27,7 @@ listings with a visual convert far better than text-only ones.
 - **Bookmark a specific line or selection** — right-click inside a file (or run "Bookmark Line/Selection" from the command palette) to pin the current line or selected range, not just the whole file; opening it jumps straight back to that spot.
 - **Organize into folders** — create, rename, delete, and move bookmarks between your own folders via right-click "Move to Folder...".
 - **Open a whole folder at once** — right-click a bookmark folder to open every file inside it.
+- **Looks like your Explorer** — bookmarks use your file icon theme and show the same git and problem decorations.
 - **Tree or flat list** — toggle the sidebar view from the title bar to match how you think.
 - **Multi-root aware** — each bookmark shows which repository/workspace folder it belongs to.
 - **Persists per workspace** — bookmarks are stored in VS Code's workspace state, so they survive reloads.

@@ -70,6 +70,7 @@ export class TreeItem {
   description?: string;
   tooltip?: string;
   command?: unknown;
+  resourceUri?: Uri;
 
   constructor(
     public label?: unknown,
@@ -82,6 +83,8 @@ export class ThemeColor {
 }
 
 export class ThemeIcon {
+  static File = new ThemeIcon('file');
+
   constructor(
     public id: string,
     public color?: ThemeColor,
