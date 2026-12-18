@@ -1,3 +1,4 @@
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 
 const STORAGE_KEY_BOOKMARKS = 'fileBookmarks.bookmarks';
@@ -233,6 +234,7 @@ function generateId(): string {
 export interface ExtensionApi {
   store: BookmarkStore;
   provider: BookmarksTreeProvider;
+  listExtensionActions: (uri: vscode.Uri) => Promise<ExtensionAction[]>;
 }
 
 export function activate(context: vscode.ExtensionContext): ExtensionApi {
@@ -284,6 +286,10 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
     vscode.commands.registerCommand(
       'workspace-file-bookmarks.renameBookmark',
       (item: BookmarkTreeItem) => renameBookmark(store, item),
+    ),
+    vscode.commands.registerCommand(
+      'workspace-file-bookmarks.extensionActions',
+      (item: BookmarkTreeItem) => showExtensionActions(item),
     ),
     vscode.commands.registerCommand('workspace-file-bookmarks.editTags', (item: BookmarkTreeItem) =>
       editBookmarkTags(store, item),
@@ -371,7 +377,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
     ),
   );
 
-  return { store, provider };
+  return { store, provider, listExtensionActions };
 }
 
 export function deactivate() {}
@@ -637,9 +643,11 @@ export class BookmarkTreeItem extends vscode.TreeItem {
         ? `${bookmark.relativePath}:${formatLineRange({ lineStart: bookmark.lineStart, lineEnd: bookmark.lineEnd })}`
         : bookmark.relativePath;
     this.tooltip = stale ? `${location}\nThis file no longer exists.` : location;
+    // resourceUri lets the user's file icon theme (and git/problem decorations) apply.
+    this.resourceUri = vscode.Uri.parse(bookmark.uri);
     this.iconPath = stale
       ? new vscode.ThemeIcon('warning', new vscode.ThemeColor('list.warningForeground'))
-      : new vscode.ThemeIcon('bookmark');
+      : vscode.ThemeIcon.File;
     this.contextValue = 'bookmarkItem';
     this.command = {
       command: 'workspace-file-bookmarks.openBookmark',
@@ -805,6 +813,337 @@ export class BookmarksTreeProvider
     } else {
       dropBookmark(this.store, payload.id, target, this.viewMode);
     }
+  }
+}
+
+/** A context key's value while judging another extension's menu rule; `undefined` means unknown. */
+export type ContextLookup = (key: string) => { value: unknown } | undefined;
+
+/** `undefined` is "cannot tell", which callers treat as not met. */
+type Truth = boolean | undefined;
+
+const WHEN_TOKEN =
+  /\s*(=~\s*\/(?:\\.|[^/\\])*\/[a-z]*|&&|\|\||[=!]==?|[<>]=?|[!()]|'[^']*'|[^\s!=<>()&|']+)/y;
+
+function tokenizeWhen(clause: string): string[] | undefined {
+  const tokens: string[] = [];
+  const source = clause.trimEnd();
+  WHEN_TOKEN.lastIndex = 0;
+  while (WHEN_TOKEN.lastIndex < source.length) {
+    const match = WHEN_TOKEN.exec(source);
+    if (!match) {
+      return undefined;
+    }
+    // VS Code accepts `===` and `!==` as spellings of `==` and `!=`.
+    tokens.push(match[1].replace(/^([=!])==$/, '$1='));
+  }
+  return tokens;
+}
+
+function negate(value: Truth): Truth {
+  return value === undefined ? undefined : !value;
+}
+
+/** Three-valued AND (`decisive` false) or OR (`decisive` true). */
+function combine(left: Truth, right: Truth, decisive: boolean): Truth {
+  if (left === decisive || right === decisive) {
+    return decisive;
+  }
+  return left === undefined || right === undefined ? undefined : !decisive;
+}
+
+function matchesRegex(literal: string, value: unknown): Truth {
+  const end = literal.lastIndexOf('/');
+  try {
+    const flags = literal.slice(end + 1).replace(/[gy]/g, '');
+    return new RegExp(literal.slice(literal.indexOf('/') + 1, end), flags).test(
+      String(value ?? ''),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+function compareWhen(value: unknown, operator: string, expected: string): boolean {
+  switch (operator) {
+    case '==':
+      return String(value ?? '') === expected;
+    case '!=':
+      return String(value ?? '') !== expected;
+    case '<':
+      return Number(value) < Number(expected);
+    case '<=':
+      return Number(value) <= Number(expected);
+    case '>':
+      return Number(value) > Number(expected);
+    default:
+      return Number(value) >= Number(expected);
+  }
+}
+
+/**
+ * Evaluates a VS Code `when` clause against what we know about a file. Anything
+ * unparseable, or resting on a key `lookup` cannot answer, is `undefined`.
+ */
+export function evaluateWhen(clause: string | undefined, lookup: ContextLookup): Truth {
+  // Clauses come from other extensions' manifests, which may hold anything.
+  if (clause !== undefined && clause !== null && typeof clause !== 'string') {
+    return undefined;
+  }
+  if (!clause?.trim()) {
+    return true;
+  }
+  const tokens = tokenizeWhen(clause);
+  if (!tokens) {
+    return undefined;
+  }
+  let position = 0;
+  let malformed = false;
+
+  const parseOr = (): Truth => {
+    let result = parseAnd();
+    while (tokens[position] === '||') {
+      position++;
+      result = combine(result, parseAnd(), true);
+    }
+    return result;
+  };
+
+  const parseAnd = (): Truth => {
+    let result = parseTerm();
+    while (tokens[position] === '&&') {
+      position++;
+      result = combine(result, parseTerm(), false);
+    }
+    return result;
+  };
+
+  const parseTerm = (): Truth => {
+    const token = tokens[position++];
+    if (token === '!') {
+      return negate(parseTerm());
+    }
+    if (token === '(') {
+      const inner = parseOr();
+      if (tokens[position++] !== ')') {
+        malformed = true;
+      }
+      return inner;
+    }
+    if (token === undefined || /^(&&|\|\||\)|[=!<>]=|[<>])/.test(token)) {
+      malformed = true;
+      return undefined;
+    }
+    if (token === 'true' || token === 'false') {
+      return token === 'true';
+    }
+    return parseComparison(token);
+  };
+
+  const parseComparison = (key: string): Truth => {
+    const operator = tokens[position] ?? '';
+    if (operator === 'in' || (operator === 'not' && tokens[position + 1] === 'in')) {
+      position += operator === 'in' ? 2 : 3;
+      return undefined;
+    }
+    const known = lookup(key);
+    if (operator.startsWith('=~')) {
+      position++;
+      return known && matchesRegex(operator, known.value);
+    }
+    if (/^([=!<>]=|[<>])$/.test(operator)) {
+      const expected = tokens[position + 1];
+      position += 2;
+      if (expected === undefined) {
+        malformed = true;
+        return undefined;
+      }
+      return known && compareWhen(known.value, operator, expected.replace(/^'|'$/g, ''));
+    }
+    return known && Boolean(known.value);
+  };
+
+  const result = parseOr();
+  return malformed || position !== tokens.length ? undefined : result;
+}
+
+/** One thing another extension offers on a file in the Explorer. */
+export interface ExtensionAction {
+  command: string;
+  title: string;
+  extensionName: string;
+}
+
+interface ContributedCommand {
+  command: string;
+  title: string | { value: string };
+  enablement?: string;
+}
+
+interface ContributedMenuItem {
+  command?: string;
+  submenu?: string;
+  when?: string;
+}
+
+interface ExtensionManifest {
+  name?: string;
+  displayName?: string;
+  contributes?: {
+    commands?: ContributedCommand | ContributedCommand[];
+    submenus?: Array<{ id: string; label: string }>;
+    menus?: Record<string, ContributedMenuItem[]>;
+  };
+}
+
+/** The object entries of `value`, or none: VS Code does not clean up a bad `packageJSON`. */
+function manifestEntries<T>(value: unknown): T[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is T => typeof entry === 'object' && entry !== null)
+    : [];
+}
+
+function commandTitle(command: ContributedCommand): string | undefined {
+  const title: unknown = typeof command.title === 'object' ? command.title?.value : command.title;
+  return typeof title === 'string' ? title : undefined;
+}
+
+/** The `explorer/context` entries of every other extension whose rules are met. */
+export function collectExtensionActions(
+  extensions: ReadonlyArray<{ id: string; packageJSON: ExtensionManifest }>,
+  ownId: string,
+  lookup: ContextLookup,
+): ExtensionAction[] {
+  const commands = new Map(
+    extensions
+      .flatMap(({ packageJSON }) =>
+        manifestEntries<ContributedCommand>([packageJSON.contributes?.commands ?? []].flat()),
+      )
+      .map((command) => [command.command, command]),
+  );
+  const actions = new Map<string, ExtensionAction>();
+
+  for (const { id, packageJSON } of extensions) {
+    if (id.toLowerCase() === ownId.toLowerCase()) {
+      continue;
+    }
+    const menus = packageJSON.contributes?.menus;
+    const submenus = manifestEntries<{ id: string; label: string }>(
+      packageJSON.contributes?.submenus,
+    );
+    const { displayName, name } = packageJSON;
+    const extensionName =
+      typeof displayName === 'string' ? displayName : typeof name === 'string' ? name : id;
+
+    const walk = (menuId: string, prefix: string, visited: Set<string>) => {
+      for (const item of manifestEntries<ContributedMenuItem>(menus?.[menuId])) {
+        if (evaluateWhen(item.when, lookup) !== true) {
+          continue;
+        }
+        const submenu = submenus.find((s) => s.id === item.submenu);
+        if (submenu && !visited.has(submenu.id)) {
+          walk(submenu.id, `${prefix}${submenu.label}: `, new Set([...visited, submenu.id]));
+        }
+        const command = item.command ? commands.get(item.command) : undefined;
+        const title = command && commandTitle(command);
+        if (
+          !command ||
+          title === undefined ||
+          actions.has(command.command) ||
+          evaluateWhen(command.enablement, lookup) !== true
+        ) {
+          continue;
+        }
+        actions.set(command.command, {
+          command: command.command,
+          title: `${prefix}${title}`,
+          extensionName,
+        });
+      }
+    };
+    walk('explorer/context', '', new Set());
+  }
+
+  return [...actions.values()].sort((a, b) => a.extensionName.localeCompare(b.extensionName));
+}
+
+const EXTENSION_ID = 'Wikid82.workspace-file-bookmarks';
+
+/** What `uri` would look like to a `when` clause if it were selected in the Explorer. */
+async function explorerContext(uri: vscode.Uri): Promise<ContextLookup> {
+  let languageId: string | undefined;
+  try {
+    languageId = (await vscode.workspace.openTextDocument(uri)).languageId;
+  } catch {
+    // Not openable as text (e.g. binary): rules about the language stay unknown.
+  }
+  const facts = new Map<string, unknown>([
+    ['resource', uri.toString()],
+    ['resourceScheme', uri.scheme],
+    ['resourcePath', uri.fsPath],
+    ['resourceFilename', path.posix.basename(uri.path)],
+    ['resourceExtname', path.posix.extname(uri.path)],
+    ['resourceDirname', path.dirname(uri.fsPath)],
+    ['resourceSet', true],
+    ['explorerViewletVisible', true],
+    ['explorerResourceIsFolder', false],
+    ['explorerResourceIsRoot', false],
+    ['listMultiSelection', false],
+    ['isWeb', false],
+    ['virtualWorkspace', false],
+    ['shellExecutionSupported', true],
+    ['isLinux', process.platform === 'linux'],
+    ['isMac', process.platform === 'darwin'],
+    ['isWindows', process.platform === 'win32'],
+    ['remoteName', vscode.env.remoteName ?? ''],
+    ['isWorkspaceTrusted', vscode.workspace.isTrusted],
+  ]);
+  if (languageId) {
+    facts.set('resourceLangId', languageId);
+  }
+  const configuration = vscode.workspace.getConfiguration(undefined, uri);
+  return (key) => {
+    if (key.startsWith('config.')) {
+      return { value: configuration.get(key.slice('config.'.length)) };
+    }
+    return facts.has(key) ? { value: facts.get(key) } : undefined;
+  };
+}
+
+export async function listExtensionActions(uri: vscode.Uri): Promise<ExtensionAction[]> {
+  return collectExtensionActions(vscode.extensions.all, EXTENSION_ID, await explorerContext(uri));
+}
+
+export async function showExtensionActions(item: BookmarkTreeItem): Promise<void> {
+  const { label } = item.bookmark;
+  const uri = vscode.Uri.parse(item.bookmark.uri);
+  try {
+    await vscode.workspace.fs.stat(uri);
+  } catch {
+    vscode.window.showInformationMessage(`"${label}" no longer exists.`);
+    return;
+  }
+  const actions = await listExtensionActions(uri);
+  if (actions.length === 0) {
+    vscode.window.showInformationMessage(`No extension actions for "${label}".`);
+    return;
+  }
+  const picked = await vscode.window.showQuickPick(
+    actions.map((action) => ({
+      label: action.title,
+      description: action.extensionName,
+      action,
+    })),
+    { placeHolder: `Extension actions for ${label}` },
+  );
+  if (!picked) {
+    return;
+  }
+  try {
+    await vscode.commands.executeCommand(picked.action.command, uri, [uri]);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    vscode.window.showErrorMessage(`Could not run "${picked.action.title}": ${reason}`);
   }
 }
 
