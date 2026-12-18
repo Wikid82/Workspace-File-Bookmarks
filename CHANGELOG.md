@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.14.0](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.13.6...workspace-file-bookmarks-v1.14.0) (2026-12-18)
+
+
+### Features
+
+* add Extension Actions to the bookmark menu ([1f92827](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/1f928274bc5024a1c74fc5772ef7d9034a22f8aa))
+* add Extension Actions to the bookmark menu ([#180](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/180)) ([d6fa28d](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/d6fa28d781581d078c97b2ea1c0d55fb83b3497f))
+* collect other extensions' explorer actions ([a0b78ef](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/a0b78ef151a37a9814c2e574f6c73b99daaff27c))
+* show file theme icons on bookmarks ([9dbe31d](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/9dbe31d609565ac3595abc33aaf6c2c9ef30a66c))
+* show file theme icons on bookmarks ([#179](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/179)) ([3ad6f58](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/3ad6f58cd65ec6877d1d5ed1adbd5157d9b4fe65))
+* tolerate malformed manifests and accept === in menu rules ([b7ab63f](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/b7ab63f1eb421fd59b2e8974ac5296bc06574bf3))
+
+
+### Bug Fixes
+
+* **deps:** update dependency @typescript/native to ^7.1.2 ([4146c15](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/4146c15713ea3be622a02adb2da4e09fdee1a187))
+* **deps:** update dependency @typescript/native to ^7.1.2 ([#177](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/177)) ([7e2d59a](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/7e2d59aabc57e0d2584b54f4c1c61865baadcc4d))
+* **deps:** update dependency @vscode/test-electron to v4 ([a6d0459](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/a6d0459a071e1a32a2edb534b9c726c4e851f824))
+* **deps:** update dependency @vscode/test-electron to v4 ([#173](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/173)) ([2f47d5c](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/2f47d5c48df9d16ce4485be2a232629c20d0f41e))
+* **deps:** update dependency audit-ci to ^8.0.1 ([f5b1d79](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/f5b1d794792cf56b191c6a7820ba54709aff6fb4))
+* **deps:** update dependency audit-ci to ^8.0.1 ([#172](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/172)) ([697a7c7](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/697a7c76c38dc6368349413d1d527a0d857124b2))
+* **deps:** update dependency audit-ci to v8 ([90cbf46](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/90cbf466550afa3f570449e19841ae21e534d082))
+* **deps:** update dependency audit-ci to v8 ([#171](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/171)) ([224a6e9](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/224a6e9ab0dbc45415055a88414b4d6a45b0bf5d))
+* **deps:** update dependency vite to ^8.4.4 ([4317d5d](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/4317d5d458d0ba7263ded2f17c4f756ef9a0381b))
+* **deps:** update dependency vite to ^8.4.4 ([#168](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/168)) ([9c7b057](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/9c7b05727a564a6d7b051a9dd339e0c7d01a3396))
+* **deps:** update npm-non-major ([bebec14](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/bebec14e5067ff752f2aeead317e1cbf346adbb9))
+* **deps:** update npm-non-major ([#165](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/165)) ([45d3d53](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/45d3d53a7fe8f8f8befba6c3cf7473bb6821230b))
+* **deps:** update npm-non-major to ^8.76.0 ([8fca28d](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/8fca28d7ab876cf6557cd10517f3485876c8b560))
+* **deps:** update npm-non-major to ^8.76.0 ([#167](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/167)) ([ea6f9d3](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/ea6f9d3b85c2e4575f3cf7f55ff075a1524b415f))
+
 ## [1.13.6](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.13.5...workspace-file-bookmarks-v1.13.6) (2026-12-10)
 
 
