@@ -32,6 +32,14 @@ export class Uri {
     return new Uri(path, `file://${path}`);
   }
 
+  get scheme() {
+    return this.raw.slice(0, this.raw.indexOf(':'));
+  }
+
+  get path() {
+    return this.fsPath;
+  }
+
   toString() {
     return this.raw;
   }
@@ -171,6 +179,8 @@ export const workspace = {
   workspaceFolders: undefined as Array<{ name: string; uri: Uri }> | undefined,
   getWorkspaceFolder: vi.fn(),
   asRelativePath: vi.fn((uri: Uri) => uri.fsPath),
+  isTrusted: true,
+  getConfiguration: vi.fn(),
   openTextDocument: vi.fn(),
   fs: {
     readFile: vi.fn(),
@@ -184,7 +194,12 @@ export const commands = {
   executeCommand: vi.fn(),
 };
 
+export const extensions = {
+  all: [] as Array<{ id: string; packageJSON: unknown }>,
+};
+
 export const env = {
+  remoteName: undefined as string | undefined,
   clipboard: {
     writeText: vi.fn(() => Promise.resolve()),
   },

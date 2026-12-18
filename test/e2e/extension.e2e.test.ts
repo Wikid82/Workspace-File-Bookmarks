@@ -49,6 +49,7 @@ describe('Workspace File Bookmarks (e2e)', () => {
       'workspace-file-bookmarks.addBookmarkFromExplorer',
       'workspace-file-bookmarks.addBookmarkToFolder',
       'workspace-file-bookmarks.removeBookmark',
+      'workspace-file-bookmarks.extensionActions',
       'workspace-file-bookmarks.renameBookmark',
       'workspace-file-bookmarks.editTags',
       'workspace-file-bookmarks.filterByTag',
@@ -133,6 +134,18 @@ describe('Workspace File Bookmarks (e2e)', () => {
 
     assert.equal(node.resourceUri?.toString(), uri.toString());
     assert.equal((node.iconPath as vscode.ThemeIcon).id, 'file');
+  });
+
+  it('lists the Explorer actions of installed extensions for a file', async () => {
+    const { listExtensionActions } = await getApi();
+
+    const markdown = await listExtensionActions(fixtureUri('src/sample.md'));
+    const action = markdown.find((a) => a.command === 'markdown.findAllFileReferences');
+    assert.ok(action, `expected the built-in Markdown action, got ${JSON.stringify(markdown)}`);
+    assert.ok(!action.title.startsWith('%'), `title is not localized: ${action.title}`);
+
+    const text = await listExtensionActions(fixtureUri('src/sample.txt'));
+    assert.ok(!text.some((a) => a.command === 'markdown.findAllFileReferences'));
   });
 
   it('removes a bookmark via the removeBookmark command', async () => {
