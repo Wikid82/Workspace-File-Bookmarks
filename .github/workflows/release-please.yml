@@ -7,7 +7,7 @@ on:
     inputs:
       tag:
         description: >-
-          Release tag to publish (e.g. v1.5.1). Only needed to manually
+          Release tag to publish (e.g. workspace-file-bookmarks-v1.14.0). Only needed to manually
           (re)run the publish job for a release that already exists — e.g.
           after a packaging fix, when the tag itself predates the fix.
           Leave blank for a normal run.
@@ -69,7 +69,7 @@ jobs:
             echo "upload_url=${RP_UPLOAD_URL}" >> "$GITHUB_OUTPUT"
           else
             TAG="${INPUT_TAG}"
-            if ! [[ "${TAG}" =~ ^v[0-9A-Za-z._-]+$ ]]; then
+            if ! [[ "${TAG}" =~ ^([A-Za-z0-9._-]+-)?v[0-9][0-9A-Za-z._-]*$ ]]; then
               echo "Invalid release tag: ${TAG}" >&2
               exit 1
             fi
@@ -153,19 +153,21 @@ jobs:
           gh api -X PATCH "repos/${REPO}/releases/${RELEASE_ID}" -f draft=false
 
       # Publishes to the official VS Code Marketplace (skipped until VS_MARKETPLACE_TOKEN is set).
-      # continue-on-error so a failure here (e.g. re-running on an already-published version)
-      # doesn't prevent the independent Open VSX step below from running.
+      # Deliberately NOT continue-on-error: a failure here (e.g. an expired PAT) must fail the
+      # run so it can't go unnoticed. skipDuplicate keeps a manual re-run of an
+      # already-published version from counting as a failure.
       - name: Publish to Visual Studio Marketplace
         if: ${{ env.HAS_VS_MARKETPLACE_TOKEN == 'true' }}
-        continue-on-error: true
         uses: HaaLeo/publish-vscode-extension@f72f8a435f000ee1119a21d8344a492cb3f116e7 # v2
         with:
           pat: ${{ secrets.VS_MARKETPLACE_TOKEN }}
           registryUrl: https://marketplace.visualstudio.com
+          skipDuplicate: true
 
-      # Publishes to Open VSX Registry (skipped until OPEN_VSX_TOKEN is set)
+      # Publishes to Open VSX Registry (skipped until OPEN_VSX_TOKEN is set). Runs even if the
+      # Marketplace step failed, so one registry's outage doesn't block the other.
       - name: Publish to Open VSX Registry
-        if: ${{ env.HAS_OPEN_VSX_TOKEN == 'true' }}
+        if: ${{ !cancelled() && env.HAS_OPEN_VSX_TOKEN == 'true' }}
         continue-on-error: true
         uses: HaaLeo/publish-vscode-extension@f72f8a435f000ee1119a21d8344a492cb3f116e7 # v2
         with:
