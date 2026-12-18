@@ -637,9 +637,11 @@ export class BookmarkTreeItem extends vscode.TreeItem {
         ? `${bookmark.relativePath}:${formatLineRange({ lineStart: bookmark.lineStart, lineEnd: bookmark.lineEnd })}`
         : bookmark.relativePath;
     this.tooltip = stale ? `${location}\nThis file no longer exists.` : location;
+    // resourceUri lets the user's file icon theme (and git/problem decorations) apply.
+    this.resourceUri = vscode.Uri.parse(bookmark.uri);
     this.iconPath = stale
       ? new vscode.ThemeIcon('warning', new vscode.ThemeColor('list.warningForeground'))
-      : new vscode.ThemeIcon('bookmark');
+      : vscode.ThemeIcon.File;
     this.contextValue = 'bookmarkItem';
     this.command = {
       command: 'workspace-file-bookmarks.openBookmark',

@@ -122,6 +122,19 @@ describe('Workspace File Bookmarks (e2e)', () => {
     assert.equal(activeEditor.selection.end.line, 5);
   });
 
+  it('shows bookmarks with the file icon theme', async () => {
+    const { store, provider } = await getApi();
+    const uri = fixtureUri('src/sample-a.ts');
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
+    await vscode.commands.executeCommand('workspace-file-bookmarks.addBookmark');
+    assert.equal(store.getAllBookmarks().length, 1);
+
+    const [node] = provider.getChildren() as BookmarkTreeItem[];
+
+    assert.equal(node.resourceUri?.toString(), uri.toString());
+    assert.equal((node.iconPath as vscode.ThemeIcon).id, 'file');
+  });
+
   it('removes a bookmark via the removeBookmark command', async () => {
     const { store, provider } = await getApi();
     const document = await vscode.workspace.openTextDocument(fixtureUri('src/sample-a.ts'));

@@ -7,7 +7,7 @@ import {
   type Bookmark,
 } from '../extension';
 import { createFakeContext } from './fakeContext';
-import { commands, workspace, Uri } from './vscode-mock';
+import { commands, workspace, ThemeIcon, Uri } from './vscode-mock';
 
 function makeBookmark(overrides: Partial<Bookmark> = {}): Bookmark {
   const id = overrides.id ?? 'id-1';
@@ -46,6 +46,21 @@ describe('BookmarksTreeProvider', () => {
     const { provider } = newProvider();
     const item = new BookmarkTreeItem(makeBookmark(), ['src/a.ts']);
     expect(provider.getTreeItem(item)).toBe(item);
+  });
+
+  describe('bookmark icons', () => {
+    it('uses the file icon theme, including for line bookmarks', () => {
+      for (const extra of [{}, { lineStart: 3, lineEnd: 3 }]) {
+        const item = new BookmarkTreeItem(makeBookmark(extra), []);
+        expect(item.iconPath).toBe(ThemeIcon.File);
+        expect(item.resourceUri?.toString()).toBe(makeBookmark().uri);
+      }
+    });
+
+    it('keeps the warning icon for a missing file', () => {
+      const item = new BookmarkTreeItem(makeBookmark(), [], true);
+      expect(item.iconPath).toMatchObject({ id: 'warning' });
+    });
   });
 
   describe('tag filter', () => {
@@ -329,7 +344,7 @@ describe('BookmarksTreeProvider', () => {
           expect(stale.iconPath).toMatchObject({ id: 'warning' });
           expect(stale.tooltip).toContain('no longer exists');
           expect(fresh.stale).toBe(false);
-          expect(fresh.iconPath).toMatchObject({ id: 'bookmark' });
+          expect(fresh.iconPath).toMatchObject({ id: 'file' });
         }
       });
 

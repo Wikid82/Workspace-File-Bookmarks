@@ -19,20 +19,18 @@ drives versioning and publishing off Conventional Commit prefixes on `main`.
 Commit-prefix conventions (applies to PR titles, and to local commits so a
 bundled promotion still parses):
 
-- `deps:` for any dependency bump — Renovate emits this automatically
-  (`.github/renovate.json` → `semanticCommitType: deps`). It cuts a patch
-  release and lands in the changelog's "Dependencies" section, which is the
-  point: a vuln fix in a bundled dependency should ship a new version.
-- `chore:` for dependency bumps that don't affect the bundled extension —
-  GitHub Actions digest pins, CI-only tooling. Non-releasable by design.
+- `fix(deps):` for dependency bumps that ship with the extension or its build —
+  Renovate emits this automatically (`renovate.json` → `packageRules`). It cuts
+  a patch release, which is the point: a vuln fix in a bundled dependency
+  should ship a new version.
+- `chore(deps):` for dependency bumps that don't affect the bundled extension —
+  GitHub Actions digest pins, security scanner pins. Non-releasable by design.
 - `ci:` for `.github/workflows/*`, `build:` for build-tooling changes that
   aren't dep bumps, `docs:` for docs-only. All non-releasable.
 - `feat:` / `fix:` for actual product changes, as normal.
-- Only `feat:`, `fix:`, `perf:`, `deps:`, and breaking changes (`!` /
-  `BREAKING CHANGE:`) trigger a release — `release-please-config.json` →
-  `changelog-sections` defines the set (a type listed there without
-  `"hidden": true` is release-triggering; that's why `deps` bumps a version
-  and `chore`/`ci` don't).
+- Only `feat:`, `fix:` (including `fix(deps):`), `perf:`, and breaking changes
+  (`!` / `BREAKING CHANGE:`) are meant to trigger a release; `chore`, `ci`,
+  `build` and `docs` don't.
 
 ## Git and Commit Guidelines
 
