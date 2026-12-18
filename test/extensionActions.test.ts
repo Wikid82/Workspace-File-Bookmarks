@@ -36,6 +36,8 @@ describe('evaluateWhen', () => {
     ['mystery != x', undefined],
     ['mystery && false', false],
     ['mystery || true', true],
+    ['resourceLangId === shellscript', true],
+    ['resourceLangId !== shellscript', false],
     ['resource in some.list', undefined],
     ['resource not in some.list', undefined],
     ['(resourceLangId ==', undefined],
@@ -112,6 +114,31 @@ describe('collectExtensionActions', () => {
       menus: { 'explorer/context': [{ command: 'a.broken', when: '&& (' }, { command: 'a.run' }] },
     });
     expect(collect(a)).toEqual([row]);
+  });
+
+  const entry = { 'explorer/context': [{ command: 'b.run' }] };
+  const declared = [{ command: 'b.run', title: 'Run' }];
+
+  it.each([
+    ['a menu that is not a list', { commands: declared, menus: { 'explorer/context': {} } }],
+    ['null menus', { commands: declared, menus: null }],
+    ['a null menu item', { commands: declared, menus: { 'explorer/context': [null] } }],
+    [
+      'a rule that is not text',
+      { commands: declared, menus: { 'explorer/context': [{ command: 'b.run', when: 1 }] } },
+    ],
+    ['a command without a title', { commands: [{ command: 'b.run' }], menus: entry }],
+    ['submenus that are not a list', { commands: declared, submenus: {}, menus: entry }],
+    ['a null command', { commands: [null] }],
+  ])('survives another extension with %s', (_name, contributes) => {
+    const a = fake('a', { commands: [run], menus: { 'explorer/context': [{ command: 'a.run' }] } });
+    expect(collect(fake('b', contributes), a)).toContainEqual(row);
+  });
+
+  it('survives a display name that is not text', () => {
+    const a = fake('a', { commands: [run], menus: { 'explorer/context': [{ command: 'a.run' }] } });
+    const b = fake('b', { commands: declared, menus: entry }, 5 as unknown as string);
+    expect(collect(b, a).map((x) => x.extensionName)).toEqual(['A', 'b']);
   });
 
   it('sorts by extension name and ignores extensions without menus', () => {

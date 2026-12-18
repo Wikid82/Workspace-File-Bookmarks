@@ -823,7 +823,7 @@ export type ContextLookup = (key: string) => { value: unknown } | undefined;
 type Truth = boolean | undefined;
 
 const WHEN_TOKEN =
-  /\s*(=~\s*\/(?:\\.|[^/\\])*\/[a-z]*|&&|\|\||[=!]=|[<>]=?|[!()]|'[^']*'|[^\s!=<>()&|']+)/y;
+  /\s*(=~\s*\/(?:\\.|[^/\\])*\/[a-z]*|&&|\|\||[=!]==?|[<>]=?|[!()]|'[^']*'|[^\s!=<>()&|']+)/y;
 
 function tokenizeWhen(clause: string): string[] | undefined {
   const tokens: string[] = [];
@@ -834,7 +834,8 @@ function tokenizeWhen(clause: string): string[] | undefined {
     if (!match) {
       return undefined;
     }
-    tokens.push(match[1]);
+    // VS Code accepts `===` and `!==` as spellings of `==` and `!=`.
+    tokens.push(match[1].replace(/^([=!])==$/, '$1='));
   }
   return tokens;
 }
@@ -885,6 +886,10 @@ function compareWhen(value: unknown, operator: string, expected: string): boolea
  * unparseable, or resting on a key `lookup` cannot answer, is `undefined`.
  */
 export function evaluateWhen(clause: string | undefined, lookup: ContextLookup): Truth {
+  // Clauses come from other extensions' manifests, which may hold anything.
+  if (clause !== undefined && clause !== null && typeof clause !== 'string') {
+    return undefined;
+  }
   if (!clause?.trim()) {
     return true;
   }
@@ -991,6 +996,18 @@ interface ExtensionManifest {
   };
 }
 
+/** The object entries of `value`, or none: VS Code does not clean up a bad `packageJSON`. */
+function manifestEntries<T>(value: unknown): T[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is T => typeof entry === 'object' && entry !== null)
+    : [];
+}
+
+function commandTitle(command: ContributedCommand): string | undefined {
+  const title: unknown = typeof command.title === 'object' ? command.title?.value : command.title;
+  return typeof title === 'string' ? title : undefined;
+}
+
 /** The `explorer/context` entries of every other extension whose rules are met. */
 export function collectExtensionActions(
   extensions: ReadonlyArray<{ id: string; packageJSON: ExtensionManifest }>,
@@ -999,7 +1016,9 @@ export function collectExtensionActions(
 ): ExtensionAction[] {
   const commands = new Map(
     extensions
-      .flatMap(({ packageJSON }) => [packageJSON.contributes?.commands ?? []].flat())
+      .flatMap(({ packageJSON }) =>
+        manifestEntries<ContributedCommand>([packageJSON.contributes?.commands ?? []].flat()),
+      )
       .map((command) => [command.command, command]),
   );
   const actions = new Map<string, ExtensionAction>();
@@ -1008,11 +1027,16 @@ export function collectExtensionActions(
     if (id.toLowerCase() === ownId.toLowerCase()) {
       continue;
     }
-    const { menus = {}, submenus = [] } = packageJSON.contributes ?? {};
-    const extensionName = packageJSON.displayName ?? packageJSON.name ?? id;
+    const menus = packageJSON.contributes?.menus;
+    const submenus = manifestEntries<{ id: string; label: string }>(
+      packageJSON.contributes?.submenus,
+    );
+    const { displayName, name } = packageJSON;
+    const extensionName =
+      typeof displayName === 'string' ? displayName : typeof name === 'string' ? name : id;
 
     const walk = (menuId: string, prefix: string, visited: Set<string>) => {
-      for (const item of menus[menuId] ?? []) {
+      for (const item of manifestEntries<ContributedMenuItem>(menus?.[menuId])) {
         if (evaluateWhen(item.when, lookup) !== true) {
           continue;
         }
@@ -1021,14 +1045,15 @@ export function collectExtensionActions(
           walk(submenu.id, `${prefix}${submenu.label}: `, new Set([...visited, submenu.id]));
         }
         const command = item.command ? commands.get(item.command) : undefined;
+        const title = command && commandTitle(command);
         if (
           !command ||
+          title === undefined ||
           actions.has(command.command) ||
           evaluateWhen(command.enablement, lookup) !== true
         ) {
           continue;
         }
-        const title = typeof command.title === 'string' ? command.title : command.title.value;
         actions.set(command.command, {
           command: command.command,
           title: `${prefix}${title}`,
