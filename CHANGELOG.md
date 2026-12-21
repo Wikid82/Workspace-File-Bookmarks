@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.14.1](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.14.0...workspace-file-bookmarks-v1.14.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @azure/msal-node to ^7.2.5 ([4199393](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/41993931524d139c362e39620e2c34d71d576b22))
+* **deps:** update dependency @azure/msal-node to ^7.2.5 ([#186](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/186)) ([383ec10](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/383ec10e3c83b2664f99b67068de14430ea191d7))
+* **deps:** update dependency audit-ci to ^8.1.0 ([d49a44a](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/d49a44a479a87729297587b15ea2821a1c0b44b5))
+* **deps:** update dependency audit-ci to ^8.1.0 ([#189](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/189)) ([24cd7c5](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/24cd7c5b17a1f6e735779ae0fcd4a3ce576b3bdd))
+
 ## [1.14.0](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.13.6...workspace-file-bookmarks-v1.14.0) (2026-12-18)
 
 
