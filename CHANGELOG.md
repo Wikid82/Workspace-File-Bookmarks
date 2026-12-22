@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.2](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.14.1...workspace-file-bookmarks-v1.14.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** standardize semantic commit type and scope for dependency updates ([c180dc3](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/c180dc34bfc324d67cc8cdcc2b525c8bdb276fcc))
+
 ## [1.14.1](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.14.0...workspace-file-bookmarks-v1.14.1) (2026-12-21)
 
 
