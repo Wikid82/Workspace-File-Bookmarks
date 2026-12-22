@@ -7,8 +7,8 @@
     "helpers:pinGitHubActionDigests"
   ],
   "baseBranchPatterns": ["development"],
-  "semanticCommitType": "fix(deps)",
-  "semanticCommitScope": null,
+  "semanticCommitType": "fix",
+  "semanticCommitScope": "deps",
   "postUpdateOptions": ["npmDedupe"],
   "skipInstalls": false,
   "timezone": "America/New_York",
@@ -58,13 +58,15 @@
       "description": "Security scanner pins are CI-only tooling: chore: (non-releasable).",
       "matchManagers": ["custom.regex"],
       "matchFileNames": [".github/workflows/security-scan.yml"],
-      "semanticCommitType": "fix(deps)",
+      "semanticCommitType": "fix",
+      "semanticCommitScope": "deps",
       "automerge": true
     },
     {
       "description": "Major updates get their own PR and automerge on green CI like the rest",
       "matchUpdateTypes": ["major"],
-      "semanticCommitType": "fix(deps)",
+      "semanticCommitType": "fix",
+      "semanticCommitScope": "deps",
       "automerge": true,
       "labels": ["dependencies", "major"]
     },
