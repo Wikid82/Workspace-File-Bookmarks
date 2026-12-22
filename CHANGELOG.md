@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.3](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.14.2...workspace-file-bookmarks-v1.14.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** add semantic commit type and scope for eslint and vscode rules ([91a4231](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/91a4231f3aaf28226887ee7455448e74265ed751))
+
 ## [1.14.2](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.14.1...workspace-file-bookmarks-v1.14.2) (2026-12-22)
 
 
