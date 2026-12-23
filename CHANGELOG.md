@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.14.4](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.14.3...workspace-file-bookmarks-v1.14.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** update CI-related rules for GitHub Actions and security scanner ([3110afe](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/3110afeec6cc69d6fbbd673388dd041a60804d1d))
+* **deps:** update renovate configuration for improved dependency management ([56bc17c](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/56bc17caaacf49c5cbcecc874cb08a54eef2a5bd))
+
 ## [1.14.3](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.14.2...workspace-file-bookmarks-v1.14.3) (2026-12-22)
 
 
