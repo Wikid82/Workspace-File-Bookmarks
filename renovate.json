@@ -65,20 +65,24 @@
       "enabled": false
     },
     {
-      "description": "Security scanner pins are CI-only tooling: chore: (non-releasable).",
-      "matchManagers": ["custom.regex"],
-      "matchFileNames": [".github/workflows/security-scan.yml"],
-      "semanticCommitType": "fix",
-      "semanticCommitScope": "deps",
-      "automerge": true
-    },
-    {
       "description": "Major updates get their own PR and require manual merge",
       "matchUpdateTypes": ["major"],
       "semanticCommitType": "fix",
       "semanticCommitScope": "deps",
       "automerge": false,
       "labels": ["dependencies", "major"]
+    },
+    {
+      "description": "GitHub Actions updates use fix(ci)",
+      "matchManagers": ["github-actions"],
+      "semanticCommitType": "fix",
+      "semanticCommitScope": "ci"
+    },
+    {
+      "description": "CI workflow tool and scanner pins use fix(ci)",
+      "matchFileNames": [".github/workflows/**"],
+      "semanticCommitType": "fix",
+      "semanticCommitScope": "ci"
     },
     {
       "description": "Update indirect dependencies pinned in npm overrides (minor/patch/pin/digest only) with fix(deps)",
