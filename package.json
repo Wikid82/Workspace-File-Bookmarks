@@ -431,7 +431,7 @@
   "overrides": {
     "@azure/msal-node": "^7.2.5",
     "diff": "^9.0.0",
-    "serialize-javascript": "^7.1.5"
+    "serialize-javascript": "^7.1.6"
   },
   "devDependencies": {
     "@cyclonedx/cyclonedx-npm": "^7.0.1",
