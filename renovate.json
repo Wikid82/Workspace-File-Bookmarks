@@ -3,9 +3,11 @@
   "extends": [
     "config:recommended",
     ":semanticCommits",
+    ":semanticCommitTypeAll(fix)",
     ":separateMultipleMajorReleases",
     "helpers:pinGitHubActionDigests"
   ],
+  "ignorePresets": [":semanticPrefixFixDepsChoreOthers"],
   "baseBranchPatterns": ["development"],
   "semanticCommitType": "fix",
   "semanticCommitScope": "deps",
@@ -25,11 +27,19 @@
   "automerge": true,
   "automergeType": "pr",
   "platformAutomerge": true,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true,
+    "semanticCommitType": "fix",
+    "semanticCommitScope": "deps"
+  },
   "vulnerabilityAlerts": {
     "enabled": true,
     "dependencyDashboardApproval": false,
     "automerge": true,
-    "labels": ["security", "vulnerability"]
+    "labels": ["security", "vulnerability"],
+    "semanticCommitType": "fix",
+    "semanticCommitScope": "deps"
   },
   "customManagers": [
     {
@@ -63,12 +73,36 @@
       "automerge": true
     },
     {
-      "description": "Major updates get their own PR and automerge on green CI like the rest",
+      "description": "Major updates get their own PR and require manual merge",
       "matchUpdateTypes": ["major"],
       "semanticCommitType": "fix",
       "semanticCommitScope": "deps",
-      "automerge": true,
+      "automerge": false,
       "labels": ["dependencies", "major"]
+    },
+    {
+      "description": "Update indirect dependencies pinned in npm overrides (minor/patch/pin/digest only) with fix(deps)",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["overrides"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "enabled": true,
+      "automerge": true,
+      "semanticCommitType": "fix",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "Ignore major updates for indirect dependencies pinned in npm overrides",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["overrides"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Update transitive/indirect dependencies via lock file maintenance (within semver ranges, no majors) with fix(deps)",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "automerge": true,
+      "semanticCommitType": "fix",
+      "semanticCommitScope": "deps"
     },
     {
       "description": "Block eslint v10 — changed the rule-context API (e.g. getFilename()) in a way eslint-config-next's bundled eslint-plugin-react doesn't support yet, which crashes `npm run lint`. Re-enable once eslint-config-next ships a compatible eslint-plugin-react. Non-major 9.x updates still flow through.",
