@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.5](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.14.4...workspace-file-bookmarks-v1.14.5) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** update dependencies to latest versions ([11b72f7](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/11b72f776390c3261b4f4437ad7401b2eaba5b1c))
+
 ## [1.14.4](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.14.3...workspace-file-bookmarks-v1.14.4) (2026-12-23)
 
 
