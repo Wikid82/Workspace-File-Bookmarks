@@ -12,6 +12,9 @@
   "semanticCommitType": "fix",
   "semanticCommitScope": "deps",
   "postUpdateOptions": ["npmDedupe"],
+  "lockFileMaintenance": {
+    "enabled": false
+  },
   "skipInstalls": false,
   "timezone": "America/New_York",
   "dependencyDashboard": {
@@ -27,12 +30,6 @@
   "automerge": true,
   "automergeType": "pr",
   "platformAutomerge": true,
-  "lockFileMaintenance": {
-    "enabled": true,
-    "automerge": true,
-    "semanticCommitType": "fix",
-    "semanticCommitScope": "deps"
-  },
   "vulnerabilityAlerts": {
     "enabled": true,
     "dependencyDashboardApproval": false,
