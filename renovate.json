@@ -23,8 +23,7 @@
     "enabled": true
   },
   "dependencyDashboardApproval": false,
-  "prConcurrentLimit": 10,
-  "prHourlyLimit": 0,
+  "prCreation": "immediate",
   "labels": ["dependencies"],
   "minimumReleaseAge": null,
   "rebaseWhen": "auto",
@@ -35,6 +34,7 @@
   "vulnerabilityAlerts": {
     "enabled": true,
     "dependencyDashboardApproval": false,
+    "prCreation": "immediate",
     "automerge": false,
     "labels": ["security", "vulnerability"],
     "semanticCommitType": "fix",
