@@ -33,6 +33,56 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+      - name: Assign and request review on release PR
+        if: ${{ steps.release.outputs.prs_created == 'true' }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          PR_JSON: ${{ steps.release.outputs.pr }}
+          PRS_JSON: ${{ steps.release.outputs.prs }}
+        with:
+          script: |
+            const user = 'Wikid82';
+            const prs = [];
+            if (process.env.PRS_JSON) {
+              const parsed = JSON.parse(process.env.PRS_JSON);
+              if (Array.isArray(parsed)) prs.push(...parsed);
+            }
+            if (prs.length === 0 && process.env.PR_JSON) {
+              prs.push(JSON.parse(process.env.PR_JSON));
+            }
+            const prNumbers = [...new Set(prs.map((p) => p?.number).filter(Boolean))];
+            for (const prNumber of prNumbers) {
+              const { data: pr } = await github.rest.pulls.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: prNumber,
+              });
+              const isAssigned = pr.assignees?.some(
+                (a) => a.login?.toLowerCase() === user.toLowerCase(),
+              );
+              if (!isAssigned) {
+                await github.rest.issues.addAssignees({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: prNumber,
+                  assignees: [user],
+                });
+              }
+              const isAuthor = pr.user?.login?.toLowerCase() === user.toLowerCase();
+              const isRequested = pr.requested_reviewers?.some(
+                (r) => r.login?.toLowerCase() === user.toLowerCase(),
+              );
+              if (!isAuthor && !isRequested) {
+                await github.rest.pulls.requestReviewers({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: prNumber,
+                  reviewers: [user],
+                });
+              }
+              core.info(`Ensured ${user} is assignee and reviewer on release PR #${prNumber}`);
+            }
+
   # Runs only when release-please actually cut a new release (i.e. a release PR was merged).
   # Chained onto this workflow (rather than triggered by the tag it pushes) because tags/releases
   # created via the default GITHUB_TOKEN do not trigger other workflows — a separate tag-triggered
