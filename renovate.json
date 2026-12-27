@@ -7,6 +7,8 @@
     ":separateMultipleMajorReleases",
     "helpers:pinGitHubActionDigests"
   ],
+  "reviewers": ["Wikid82"],
+  "assignees": ["Wikid82"],
   "ignorePresets": [":semanticPrefixFixDepsChoreOthers"],
   "baseBranchPatterns": ["development"],
   "semanticCommitType": "fix",
