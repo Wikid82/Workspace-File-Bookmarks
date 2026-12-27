@@ -29,13 +29,13 @@
   "minimumReleaseAge": null,
   "rebaseWhen": "auto",
   "rangeStrategy": "bump",
-  "automerge": true,
+  "automerge": false,
   "automergeType": "pr",
   "platformAutomerge": true,
   "vulnerabilityAlerts": {
     "enabled": true,
     "dependencyDashboardApproval": false,
-    "automerge": true,
+    "automerge": false,
     "labels": ["security", "vulnerability"],
     "semanticCommitType": "fix",
     "semanticCommitScope": "deps"
@@ -89,7 +89,7 @@
       "matchDepTypes": ["overrides"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "enabled": true,
-      "automerge": true,
+      "automerge": false,
       "semanticCommitType": "fix",
       "semanticCommitScope": "deps"
     },
@@ -103,7 +103,7 @@
     {
       "description": "Update transitive/indirect dependencies via lock file maintenance (within semver ranges, no majors) with fix(deps)",
       "matchUpdateTypes": ["lockFileMaintenance"],
-      "automerge": true,
+      "automerge": false,
       "semanticCommitType": "fix",
       "semanticCommitScope": "deps"
     },
