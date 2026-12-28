@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.14.6](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.14.5...workspace-file-bookmarks-v1.14.6) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ci:** update amannn/action-semantic-pull-request action to v6.1.5 ([c819431](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/c81943126593cfa85752b2efb6896d85082a24c9))
+* **ci:** update amannn/action-semantic-pull-request action to v6.1.5 ([#217](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/217)) ([08176ae](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/08176aec4ca7dcf8019d282f06db3960982f9174))
+* **deps:** update dependency audit-ci to ^8.1.1 ([aaf2754](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/aaf27545f38106140f26be1a2ce693385485ea58))
+* **deps:** update dependency audit-ci to ^8.1.1 ([#215](https://github.com/Wikid82/Workspace-File-Bookmarks/issues/215)) ([012a0b8](https://github.com/Wikid82/Workspace-File-Bookmarks/commit/012a0b8daabe26949173ca558adf84ed63d3b223))
+
 ## [1.14.5](https://github.com/Wikid82/Workspace-File-Bookmarks/compare/workspace-file-bookmarks-v1.14.4...workspace-file-bookmarks-v1.14.5) (2026-12-25)
 
 
