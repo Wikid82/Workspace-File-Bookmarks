@@ -33,7 +33,7 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-      - name: Assign and request review on release PR
+      - name: Assign release PR
         if: ${{ steps.release.outputs.prs_created == 'true' }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
@@ -68,19 +68,7 @@ jobs:
                   assignees: [user],
                 });
               }
-              const isAuthor = pr.user?.login?.toLowerCase() === user.toLowerCase();
-              const isRequested = pr.requested_reviewers?.some(
-                (r) => r.login?.toLowerCase() === user.toLowerCase(),
-              );
-              if (!isAuthor && !isRequested) {
-                await github.rest.pulls.requestReviewers({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  pull_number: prNumber,
-                  reviewers: [user],
-                });
-              }
-              core.info(`Ensured ${user} is assignee and reviewer on release PR #${prNumber}`);
+              core.info(`Ensured ${user} is assignee on release PR #${prNumber}`);
             }
 
   # Runs only when release-please actually cut a new release (i.e. a release PR was merged).
