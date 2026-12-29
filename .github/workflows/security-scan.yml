@@ -46,7 +46,7 @@ env:
   # renovate: datasource=github-releases depName=google/osv-scanner
   OSV_VERSION: v2.8.1
   # renovate: datasource=github-releases depName=zizmorcore/zizmor
-  ZIZMOR_VERSION: v1.33.1
+  ZIZMOR_VERSION: v1.34.0
 
 jobs:
   suppressions:
