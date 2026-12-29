@@ -1,0 +1,67 @@
+name: PR assign and fork review
+
+# Assigns Wikid82 to every opened PR (in-repo and forks) and requests Wikid82
+# as a reviewer on fork PRs only. In-repo PRs (including bot/workflow PRs) are
+# assigned without a review request.
+#
+# Uses pull_request_target because fork PRs only receive a read-only
+# GITHUB_TOKEN under pull_request, which cannot modify assignees or reviewers.
+# No code is checked out, no secrets are exposed, and no untrusted PR fields
+# are interpolated into shell commands.
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, reopened]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  assign-and-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Assign PR and request review on forks
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const user = 'Wikid82';
+            const pr = context.payload.pull_request;
+            if (!pr) return;
+
+            const { owner, repo } = context.repo;
+            const pullNumber = pr.number;
+
+            const isAssigned = pr.assignees?.some(
+              (a) => a.login?.toLowerCase() === user.toLowerCase(),
+            );
+            if (!isAssigned) {
+              await github.rest.issues.addAssignees({
+                owner,
+                repo,
+                issue_number: pullNumber,
+                assignees: [user],
+              });
+              core.info(`Assigned ${user} to PR #${pullNumber}`);
+            }
+
+            const isFork = pr.head?.repo?.id !== pr.base?.repo?.id;
+            const isAuthor = pr.user?.login?.toLowerCase() === user.toLowerCase();
+            const isRequested = pr.requested_reviewers?.some(
+              (r) => r.login?.toLowerCase() === user.toLowerCase(),
+            );
+
+            if (isFork && !isAuthor && !isRequested) {
+              await github.rest.pulls.requestReviewers({
+                owner,
+                repo,
+                pull_number: pullNumber,
+                reviewers: [user],
+              });
+              core.info(`Requested review from ${user} on fork PR #${pullNumber}`);
+            }

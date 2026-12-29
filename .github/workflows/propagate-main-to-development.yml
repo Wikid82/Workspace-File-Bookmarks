@@ -122,13 +122,3 @@ jobs:
               issue_number: pr.data.number,
               assignees: ['Wikid82'],
             });
-            if (pr.data.user?.login?.toLowerCase() !== 'wikid82') {
-              await github.rest.pulls.requestReviewers({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                pull_number: pr.data.number,
-                reviewers: ['Wikid82'],
-              });
-            } else {
-              core.info('Skipping reviewer request: Wikid82 is the PR author');
-            }

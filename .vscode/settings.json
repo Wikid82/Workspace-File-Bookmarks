@@ -1,3 +1,5 @@
 {
-  "json.schemaDownload.trustedDomains": ["https://docs.renovatebot.com"]
+  "json.schemaDownload.trustedDomains": ["https://docs.renovatebot.com"],
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode"
 }
